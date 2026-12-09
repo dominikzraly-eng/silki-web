@@ -11,8 +11,14 @@ binding = "ASSETS"
 # Adresy .html zůstávají beze změny (jako dřív na Netlify), složky a hezké adresy řeší worker
 html_handling = "none"
 not_found_handling = "none"
-# Přes worker jde nejdřív administrace (stránky jen po přihlášení) a obsah webu z databáze (worker/obsah.mjs)
+# Přes worker jde nejdřív administrace (stránky jen po přihlášení), obsah webu z databáze (worker/obsah.mjs)
+# a stránky pro přehled robotů v Návštěvnosti (worker/mereni.mjs)
 run_worker_first = ["/admin/*", "/data/*", "/foto/*", "/*.html", "/robots.txt", "/sitemap.xml", "/llms.txt"]
+
+# Turnstile na přihlášení po 5 špatných pokusech. Veřejný klíč widgetu silkihair.cz; tajný je
+# jako tajemství TURNSTILE_SECRET_KEY ve Workeru (npx wrangler secret put TURNSTILE_SECRET_KEY)
+[vars]
+TURNSTILE_SITE_KEY = "0x4AAAAAAGoO7CQIFsxdELQo"
 
 [[d1_databases]]
 binding = "DB"
