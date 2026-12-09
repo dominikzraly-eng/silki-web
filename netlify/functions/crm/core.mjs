@@ -1,9 +1,9 @@
 /*
  * Interní CRM Silki: API logika nezávislá na úložišti.
- * Netlify vstup je v crm.mjs (Netlify Blobs + ověření přes GitHub), lokální test v tools/crm-dev.mjs.
+ * Vstup je worker/index.mjs (Cloudflare, D1), lokální test v tools/crm-dev.mjs.
  *
- * Přihlášení se nezadává zvlášť: CRM převezme GitHub přihlášení z administrace (/admin).
- * Kdo má do repozitáře webu právo zápisu (může upravovat web), má přístup i do CRM.
+ * Přihlášení je společné s administrací webu (e-mail a heslo, účty v D1, worker/ucty.mjs).
+ * Worker pošle jméno přihlášeného (sessionUser), Claude chodí s klíčem v hlavičce Authorization.
  *
  * Data leží v jednom JSON dokumentu "db". Zápis jde přes podmíněný zápis
  * (etag), takže dva lidé ukládající ve stejnou chvíli si nepřepíšou změny.
@@ -185,9 +185,10 @@ async function lead(req, url, store, ip) {
 /*
  * store:      { get(key) -> {data, etag} | null, set(key, data, etag?) -> boolean (false = konflikt),
  *               getBinary(key) -> ArrayBuffer | null, setBinary(key, buffer) }
- * verifyUser: async (token) -> jméno uživatele | null
+ * sessionUser: jméno přihlášeného člověka v CRM (dominik, tereza, marketa…) | null
+ * isAdmin:     přihlášený je Admin (smí spravovat klíč pro Clauda)
  */
-export async function handle(req, { store, verifyUser, ip }) {
+export async function handle(req, { store, sessionUser, isAdmin, ip }) {
   const url = new URL(req.url);
   const route = url.pathname.replace(/^\/api\/crm\/?/, "");
 
@@ -199,14 +200,14 @@ export async function handle(req, { store, verifyUser, ip }) {
     // Klíč pro Clauda: v úložišti je jen jeho otisk, klíč samotný nikde
     const rec = (await store.get("agent-key"))?.data;
     if (rec?.hash && safeEqual(rec.hash, sha256(token))) user = AGENT_USER;
-  } else if (token) {
-    user = await verifyUser(token);
+  } else if (!token && sessionUser) {
+    user = sessionUser;
   }
-  if (!user) return json(401, { error: "Nejste přihlášeni v administraci." });
+  if (!user) return json(401, { error: "Nejste přihlášeni." });
   const session = { u: user };
 
   if (route === "agent-key") {
-    if (user === AGENT_USER) return json(403, { error: "Klíč spravuje jen člověk přihlášený v administraci." });
+    if (user === AGENT_USER || !isAdmin) return json(403, { error: "Klíč pro Clauda spravuje jen Admin." });
     if (req.method === "GET") {
       const rec = (await store.get("agent-key"))?.data;
       return json(200, rec?.hash ? { active: true, createdAt: rec.createdAt, createdBy: rec.createdBy } : { active: false });

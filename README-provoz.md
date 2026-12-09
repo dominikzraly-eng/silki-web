@@ -1,12 +1,18 @@
 # Silki: provoz webu
 
-> **Aktuální stav (21. 11. 2026):** web běží na Cloudflare Workeru (`wrangler.toml`, `worker/`), nasazuje se sám po každém commitu do `main` (Workers Builds). Návod níže o Netlify je historický. Přihlášení do administrace řeší `worker/auth.mjs` (GitHub OAuth, oprávnění `public_repo`).
+> **Aktuální stav (9. 12. 2026):** web běží na Cloudflare Workeru (`wrangler.toml`, `worker/`), nasazuje se sám po každém commitu do `main` (Workers Builds). Návod níže o Netlify je historický, GitHub ani Decap už administrace nepoužívá.
+>
+> **Přihlášení** do administrace a CRM je e-mailem a heslem (`/prihlaseni`, stejný princip jako web MRC Service): účty a relace v D1 (`worker/ucty.mjs`, tabulky z `worker/migrace-0002-ucty.sql`), účty zakládá Admin na `/admin/ucty`, první účet `node tools/ucet.mjs --remote ...` (dočasné heslo do souboru mimo repo). Volitelně Turnstile: `TURNSTILE_SITE_KEY` do `[vars]` ve `wrangler.toml` a tajemství `TURNSTILE_SECRET_KEY`, bez nich se po 5 špatných pokusech přihlášení na 15 minut zastaví.
+>
+> **Úprava webu** (`/admin/`, `admin/web.js`, pravidla polí v `admin/web-schema.mjs`): sortiment, kontakty, termín kurzu, fotky na místech a galerie. Ukládá se do D1 (`worker/obsah.mjs`, tabulky z `worker/migrace-0003-obsah-webu.sql`) a web to ukáže hned, bez nového nasazení. Web čte `/data/<sekce>.json` přes worker: sekce uložená v administraci jde z databáze, jinak soubor `data/*.json` z repa (ten je jen výchozí stav, po prvním uložení v administraci se jeho změny na webu neprojeví). Nové fotky jsou v D1 na `/foto/<id>.jpg`, původní zůstávají v `assets/img/uploads/`. Každá sekce má historii posledních 50 verzí s tlačítkem Vrátit.
+>
+> **Pořadí při prvním nasazení** (push do main nasazuje hned): 1. `npx wrangler d1 execute silki-crm --remote --file worker/migrace-0002-ucty.sql`, 2. totéž s `worker/migrace-0003-obsah-webu.sql`, 3. `node tools/ucet.mjs --remote ...` pro první účty, 4. teprve potom push. Po nasazení smazat starou GitHub OAuth App a z Workeru tajemství OAUTH_CLIENT_ID a OAUTH_CLIENT_SECRET.
 
 ## Jazyky (cs, de, en)
 
 - Česky je kořen webu, německy `/de/`, anglicky `/en/`. Každá stránka má ve všech jazycích stejný název souboru.
 - Texty stránek v DE a EN se mění v kódu (`de/*.html`, `en/*.html`), ne v administraci. Při změně české stránky je potřeba upravit i obě překladové.
-- Data z administrace (culíky, ceny, fotky, termín kurzu, kontakty) se propíšou do všech jazyků samy. Odstíny se překládají v `assets/js/main.js` (sekce 1, `TEXTS`).
+- Data z administrace (culíky, ceny, fotky, galerie, termín kurzu, kontakty) se propíšou do všech jazyků samy. Odstíny se překládají v `assets/js/main.js` (sekce 1, `TEXTS`).
 - Poptávky z DE a EN stránek mají v předmětu e-mailu `[DE]` nebo `[EN]` a v CRM pole jazyk.
 - Termín kurzu: když datum v administraci proběhne, web sám ukáže „Další termín brzy“.
 
@@ -177,14 +183,12 @@ Klidně tedy web na Netlify + pošta přes Google Workspace současně.
 ## Interní CRM (`/admin/crm/`)
 
 Prodeje, sklad, nákupy, zákazníci a salony, finance a provize. Data **nejsou v GitHubu**
-(repo je veřejné), leží v Netlify Blobs a čte je jen serverová funkce
-`netlify/functions/crm/` po přihlášení.
+(repo je veřejné), leží v D1 (`silki-crm`) a čte je jen worker po přihlášení
+(`netlify/functions/crm/core.mjs` je logika, vstup je `worker/index.mjs`).
 
-**Přihlášení:** žádné zvláštní. CRM převezme GitHub přihlášení z `/admin`.
-Přístup má každý, kdo smí zapisovat do repa `dominikzraly-eng/silki-web`
-(= může upravovat web). Nového člověka přidáte jako collaboratora na GitHubu.
-Jména pro provize se párují podle GitHub účtu v `netlify/functions/crm/crm.mjs`
-(`GITHUB_USERS`). Markéta zatím namapovaná není, protože nemá GitHub účet v repu.
+**Přihlášení:** stejný účet jako úprava webu (`/prihlaseni`). Jméno pro provize
+určuje pole Osoba v CRM u účtu (`/admin/ucty`). Claude chodí přes klíč z Nastavení
+(spravuje jen Admin).
 
 **Pravidla výpočtu** (měnit jdou v CRM → Nastavení):
 - provize prodejce z původní ceníkové ceny: 20 % koncová zákaznice, 10 % kadeřnice a salon

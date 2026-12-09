@@ -20,5 +20,10 @@ fs.copyFileSync(path.join(root, "_headers"), path.join(dist, "_headers"));
 for (const d of DIRS.filter(d => fs.existsSync(path.join(root, d)))) {
   fs.cpSync(path.join(root, d), path.join(dist, d), { recursive: true, filter: src => !/(^|[\\/])(\.DS_Store|Thumbs\.db)$/.test(src) });
 }
+// Seznam původních fotek webu pro výběr v administraci (nové fotky jsou v databázi)
+const uploads = path.join(root, "assets", "img", "uploads");
+const fotky = fs.existsSync(uploads) ? fs.readdirSync(uploads).filter(f => /\.(jpe?g|png|webp)$/i.test(f)).sort().map(f => "assets/img/uploads/" + f) : [];
+fs.mkdirSync(path.join(dist, "admin"), { recursive: true });
+fs.writeFileSync(path.join(dist, "admin", "fotky-webu.json"), JSON.stringify(fotky));
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? walk(path.join(d, e.name)) : 1), 0);
 console.log("dist/ hotovo: " + walk(dist) + " souborů");

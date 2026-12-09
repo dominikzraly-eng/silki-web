@@ -1,0 +1,45 @@
+/* Úprava webu: doplněk ke stylu CRM (crm.css) */
+.brand .sub { font-family: var(--font); font-size: 13px; color: var(--ink-2); letter-spacing: 0; margin-left: 4px; }
+.popis { color: var(--ink-2); font-size: 14px; margin: -6px 0 14px; max-width: 640px; }
+.stav-sekce { font-size: 13px; color: var(--ink-3); margin-bottom: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.row-btn { all: unset; flex: 1; min-width: 0; cursor: pointer; box-sizing: border-box; }
+.row-btn:focus-visible { outline: 2px solid var(--gold-deep); outline-offset: 2px; border-radius: 6px; }
+.row-btn:hover .row-title { text-decoration: underline; }
+.sheet-head h2:focus { outline: none; }
+.row-akce { display: flex; gap: 4px; flex: none; }
+.row-akce .btn { min-width: 40px; padding: 0 8px; }
+.galerie-mrizka { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.galerie-mrizka > button { position: relative; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--cream-2); aspect-ratio: 4 / 5; }
+.galerie-mrizka img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.galerie-mrizka .poradi { position: absolute; left: 6px; top: 6px; background: rgba(36,29,24,.7); color: var(--ivory); font-size: 12px; padding: 1px 7px; border-radius: 999px; }
+.foto-pick img.nahled { width: 96px; height: 120px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--cream-2); flex: none; }
+.foto-pick .ph { height: 120px; }
+.soubor { position: relative; overflow: hidden; }
+.soubor input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.soubor:has(input:focus-visible) { outline: 2px solid var(--gold-deep); outline-offset: 2px; }
+.knihovna { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; max-height: 300px; overflow-y: auto; padding: 8px; align-content: start; border: 1px solid var(--line); border-radius: 10px; background: var(--ivory); }
+.kn-polozka { position: relative; aspect-ratio: 1; }
+.knihovna [data-vyber] { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--cream-2); }
+.knihovna [data-vyber][aria-pressed="true"] { border-color: var(--ink); }
+.kn-smazat { position: absolute; top: 3px; right: 3px; width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(36,29,24,.72); color: var(--ivory); font-size: 16px; line-height: 1; display: grid; place-items: center; padding: 0; }
+.kn-smazat:hover { background: var(--bad); }
+.knihovna img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.skupina { border: 1px solid var(--line-2); border-radius: 12px; padding: 12px; display: grid; gap: 12px; background: var(--cream); }
+.skupina > legend { padding: 0 4px; }
+.chyba { font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--bad-bg); color: var(--bad); }
+.chyba:empty { display: none; }
+.lista-razeni { position: sticky; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 8px); z-index: 15; display: flex; gap: 8px; align-items: center; margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--ink); color: var(--ivory); box-shadow: var(--shadow); }
+.lista-razeni .grow { flex: 1; font-size: 14px; }
+.lista-razeni .btn { background: transparent; color: var(--ivory); border-color: rgba(253,251,248,.35); }
+.lista-razeni .btn.primary { background: var(--ivory); color: var(--ink); border-color: var(--ivory); }
+@media (min-width: 900px) { .lista-razeni { bottom: 16px; } }
+.datum-radek { display: flex; gap: 8px; align-items: end; }
+.datum-radek .field { flex: 1; }
+.form-akce { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.verze-seznam .row { cursor: default; }
+.ucet-menu { display: grid; gap: 8px; padding-bottom: 8px; }
+.ucet-menu .btn { justify-content: flex-start; }
+.view-head .desk-btn { display: none; }
+@media (min-width: 900px) { .view-head .desk-btn { display: inline-flex; } }
+.sheet-foot { flex-wrap: wrap; }
+.sheet-foot .chyba { flex-basis: 100%; }

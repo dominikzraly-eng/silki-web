@@ -2,40 +2,23 @@
 <html lang="cs">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>Administrace — Silki</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FAF6F1">
+  <title>Silki, úprava webu</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/crm/crm.css">
+  <link rel="stylesheet" href="/admin/web.css">
 </head>
 <body>
-  <!-- Decap CMS (git-based admin) — every change here is saved as a commit
-       to the GitHub repo, which triggers a new deploy automatically. -->
-  <script src="https://unpkg.com/decap-cms@3.18.0/dist/decap-cms.js" integrity="sha384-Vu0vdYOBhK+2KywHCtNZ9sCqpzkwx358AT6pCSg8om/clLoDzpWYF41jrtEk/WMM" crossorigin="anonymous"></script>
-  <!-- Odkaz do interního CRM jako poslední položka levého panelu (Decap panel překresluje, proto MutationObserver) -->
-  <script>
-    (function () {
-      var ICON = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>';
-      function pridej() {
-        var list = document.querySelector('ul[class*="SidebarNavList"]');
-        if (!list || document.getElementById("silki-crm-link")) return;
-        var vzor = list.querySelector("a:not(.sidebar-active)") || list.querySelector("a");
-        if (!vzor) return;
-        var a = vzor.cloneNode(true);
-        a.id = "silki-crm-link";
-        a.href = "/admin/crm/";
-        a.removeAttribute("aria-current");
-        a.classList.remove("sidebar-active");
-        a.setAttribute("data-testid", "crm");
-        var ikona = a.querySelector("span");
-        a.textContent = "";
-        if (ikona) { ikona.innerHTML = ICON; a.appendChild(ikona); }
-        a.appendChild(document.createTextNode("CRM"));
-        var li = document.createElement("li");
-        li.style.cssText = "margin-top:12px;padding-top:12px;border-top:1px solid rgba(0,0,0,.08)";
-        li.appendChild(a);
-        list.appendChild(li);
-      }
-      new MutationObserver(pridej).observe(document.body, { childList: true, subtree: true });
-    })();
-  </script>
+  <div id="app" aria-live="polite"><p class="empty">Načítám…</p></div>
+  <div id="sheet-root"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script type="module" src="/admin/web.js"></script>
 </body>
 </html>

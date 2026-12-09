@@ -1,27 +1,102 @@
 // Cloudflare Worker pro silkihair.cz: statický web (adresy .html zůstávají beze změny),
-// přihlášení do administrace (/api/auth) a interní CRM (/api/crm/*, data v D1).
+// přihlášení e-mailem a heslem (/prihlaseni, účty v D1), administrace obsahu webu (/admin/, obsah
+// a fotky v D1, web je čte přes /data/*.json a /foto/*.jpg) a interní CRM (/api/crm/*, data v D1).
 import { handle as crm } from "../netlify/functions/crm/core.mjs";
-import { auth } from "./auth.mjs";
 import { d1Store } from "./store-d1.mjs";
-import { verifyUser } from "./github.mjs";
+import { prihlaseny, jmenoVCrm } from "./ucty.mjs";
+import { prihlaseni, heslo, ucty, odhlaseni, zTohotoWebu } from "./stranky-uctu.mjs";
+import { verejnaData, verejnaFotka, apiWebu } from "./obsah.mjs";
+
+const jsonOdpoved = (status, data) => new Response(JSON.stringify(data), {
+  status,
+  headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+});
+
+const naPrihlaseni = (url) => new Response(null, {
+  status: 302,
+  headers: { Location: "/prihlaseni?dalsi=" + encodeURIComponent(url.pathname + url.search), "Cache-Control": "no-store" }
+});
+
+const cteni = m => m === "GET" || m === "HEAD";
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
 
-    if (path === "/api/auth" || path.startsWith("/api/auth/")) return auth(request, env);
+    // Administrace jen pod přesnou adresou /admin (zakódovaná písmena nebo jiná velikost by obešla kontrolu přihlášení)
+    let rozkodovana = path;
+    try { rozkodovana = decodeURIComponent(path); } catch { /* nechat */ }
+    if (/^\/admin(\/|$)/i.test(rozkodovana) && !/^\/admin(\/|$)/.test(path)) return new Response("Not Found", { status: 404 });
+
+    if (path === "/prihlaseni" || path === "/prihlaseni/") {
+      return prihlaseni(request, env, await prihlaseny(request, env.DB));
+    }
+    if (path === "/admin/odhlaseni") return odhlaseni(request, env, await prihlaseny(request, env.DB));
+
+    if (path === "/api/ucet") {
+      const p = await prihlaseny(request, env.DB);
+      if (!p) return jsonOdpoved(401, { error: "Nejste přihlášeni." });
+      const u = p.uzivatel;
+      return jsonOdpoved(200, { jmeno: u.jmeno, email: u.email, role: u.role, admin: p.admin, osoba: u.osoba, crm: jmenoVCrm(u), csrf: p.csrf, zmenitHeslo: u.mustChange });
+    }
+
+    // Obsah webu pro návštěvníky: z databáze, dokud nic neuloženo, tak soubory z buildu
+    let m = /^\/data\/([a-z]+)\.json$/.exec(path);
+    if (m && cteni(request.method)) return verejnaData(request, env, m[1]);
+    m = /^\/foto\/([^/]+)\.jpg$/.exec(path);
+    if (m && cteni(request.method)) return verejnaFotka(request, env, ctx, m[1]);
+
+    if (path.startsWith("/api/web/")) {
+      const p = await prihlaseny(request, env.DB);
+      if (!p) return jsonOdpoved(401, { error: "Přihlášení vypršelo. Přihlaste se znovu." });
+      if (p.uzivatel.mustChange) return jsonOdpoved(403, { error: "Nejdřív si nastavte vlastní heslo." });
+      if (!cteni(request.method) && !zTohotoWebu(request)) return jsonOdpoved(403, { error: "Nepovolený původ požadavku." });
+      return apiWebu(request, env, p, ctx);
+    }
+
     if (path.startsWith("/api/crm/")) {
-      return crm(request, { store: d1Store(env.DB), verifyUser, ip: request.headers.get("CF-Connecting-IP") });
+      // Klíč pro Clauda chodí v hlavičce Authorization, lidé přes přihlášení (cookie)
+      const p = await prihlaseny(request, env.DB);
+      const zCookie = p && !p.uzivatel.mustChange && !request.headers.get("Authorization");
+      if (zCookie && !cteni(request.method) && !zTohotoWebu(request)) return jsonOdpoved(403, { error: "Nepovolený původ požadavku." });
+      return crm(request, {
+        store: d1Store(env.DB),
+        sessionUser: zCookie ? jmenoVCrm(p.uzivatel) : null,
+        isAdmin: Boolean(zCookie && p.admin),
+        ip: request.headers.get("CF-Connecting-IP")
+      });
+    }
+
+    // Administrace: stránky jen pro přihlášené, soubory (skripty, styly, config) volně jako dřív
+    if (path === "/admin/heslo" || path === "/admin/ucty" || ((path === "/admin" || path.startsWith("/admin/")) && !/\.(?!html$)[a-z0-9]+$/i.test(path))) {
+      const p = await prihlaseny(request, env.DB);
+      if (!p) return naPrihlaseni(url);
+      if (p.uzivatel.mustChange && path !== "/admin/heslo") return Response.redirect(new URL("/admin/heslo", url), 302);
+      if (path === "/admin/heslo") return heslo(request, env, p);
+      if (path === "/admin/ucty") return ucty(request, env, p);
+      if (!cteni(request.method)) return new Response("Method Not Allowed", { status: 405 });
+      if (!path.endsWith("/") && !path.endsWith(".html")) {
+        const dir = await env.ASSETS.fetch(new URL(path + "/index.html", url), { method: "HEAD" });
+        if (dir.ok) return Response.redirect(new URL(path + "/" + url.search, url), 301);
+      }
+      const r = await env.ASSETS.fetch(new URL(path.endsWith("/") ? path + "index.html" : path, url));
+      if (r.ok) {
+        const out = new Response(r.body, r);
+        out.headers.set("Cache-Control", "private, no-store");
+        return out;
+      }
+    } else if (path.startsWith("/admin/")) {
+      return env.ASSETS.fetch(request);
     }
 
     // Sem se dostanou jen požadavky, které nejsou přímo souborem (statické soubory obslouží Cloudflare sám)
-    if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method Not Allowed", { status: 405 });
+    if (!cteni(request.method)) return new Response("Method Not Allowed", { status: 405 });
     if (path.endsWith("/")) {
       const r = await env.ASSETS.fetch(new URL(path + "index.html", url));
       if (r.ok) return r;
     } else if (!/\.[a-z0-9]+$/i.test(path)) {
-      // /admin → /admin/, /kontakt → kontakt.html
+      // /kontakt → kontakt.html, složka → lomítko
       const dir = await env.ASSETS.fetch(new URL(path + "/index.html", url), { method: "HEAD" });
       if (dir.ok) return Response.redirect(new URL(path + "/" + url.search, url), 301);
       const page = await env.ASSETS.fetch(new URL(path + ".html", url));

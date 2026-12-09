@@ -49,28 +49,23 @@
   // 2. Stav a komunikace se serverem
   // ================================================================
   const state = {
-    token: decapToken(),
     user: null,
+    ucet: null,
     db: null,
     view: ls.get("crm_view") || "prehled",
     period: "mesic",
     filters: { prodeje: "vse", sklad: "skladem", zakaznici: "vse", q: "" }
   };
 
-  // Přihlášení se přebírá z administrace (Decap CMS ho ukládá na stejné doméně).
-  function decapToken() {
-    try { return JSON.parse(localStorage.getItem("decap-cms-user") || "null")?.token || null; } catch { return null; }
-  }
-
   async function api(path, opts = {}) {
     const res = await fetch("/api/crm/" + path, {
       method: opts.method || "GET",
-      headers: { "Content-Type": "application/json", ...(state.token ? { Authorization: "Bearer " + state.token } : {}) },
+      headers: { "Content-Type": "application/json" },
       body: opts.body ? JSON.stringify(opts.body) : undefined
     });
     let data = {};
     try { data = await res.json(); } catch { /* prázdná odpověď */ }
-    if (res.status === 401) { state.db = null; renderLogin(state.token ? "Přihlášení z administrace vypršelo nebo nemá přístup k webu." : ""); throw new Error(data.error || "Nejste přihlášeni."); }
+    if (res.status === 401) { state.db = null; naPrihlaseni(); throw new Error(data.error || "Nejste přihlášeni."); }
     if (!res.ok) throw new Error(data.error || "Chyba serveru (" + res.status + ")");
     return data;
   }
@@ -101,7 +96,7 @@
       blob = await zmensitFoto(file, file.type === "image/png" ? 2600 : 1600);
       if (blob.size > 1800 * 1024) blob = await zmensitFoto(file);
     } catch { throw new Error("Tenhle soubor neumím otevřít jako fotku."); }
-    const res = await fetch("/api/crm/foto", { method: "POST", headers: { Authorization: "Bearer " + state.token, "Content-Type": "image/jpeg" }, body: blob });
+    const res = await fetch("/api/crm/foto", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || "Fotku se nepodařilo nahrát.");
     fotoCache.set(data.id, URL.createObjectURL(blob));
@@ -109,7 +104,7 @@
   }
   async function fotoSrc(id) {
     if (fotoCache.has(id)) return fotoCache.get(id);
-    const res = await fetch("/api/crm/foto/" + encodeURIComponent(id), { headers: { Authorization: "Bearer " + state.token } });
+    const res = await fetch("/api/crm/foto/" + encodeURIComponent(id));
     if (!res.ok) throw new Error("foto");
     const u = URL.createObjectURL(await res.blob());
     fotoCache.set(id, u);
@@ -262,23 +257,23 @@
   }
 
   // ================================================================
-  // 4. Přihlášení
+  // 4. Přihlášení (e-mail a heslo na /prihlaseni, společné s administrací webu)
   // ================================================================
-  function renderLogin(err) {
-    $("#app").innerHTML = `
-      <main class="login">
-        <div class="login-card">
-          <div class="brand">Silki <small>interní CRM</small></div>
-          <p style="margin-bottom:16px">CRM používá stejné přihlášení jako administrace webu. Přihlaste se tam přes GitHub a vraťte se sem tlačítkem CRM.</p>
-          ${err ? `<p class="note">${esc(err)}</p>` : ""}
-          <a class="btn primary block" href="/admin/" style="text-decoration:none">Přihlásit v administraci</a>
-          <button class="btn block" style="margin-top:8px" id="retry">Už jsem přihlášený, zkusit znovu</button>
-        </div>
-      </main>`;
-    $("#retry").addEventListener("click", () => {
-      state.token = decapToken();
-      if (state.token) { renderShell(); load(); } else renderLogin("V tomto prohlížeči zatím nejste v administraci přihlášeni.");
-    });
+  function naPrihlaseni() {
+    location.href = "/prihlaseni?dalsi=" + encodeURIComponent("/admin/crm/");
+  }
+
+  async function nactiUcet() {
+    try {
+      const res = await fetch("/api/ucet", { cache: "no-store" });
+      if (res.status === 401) return naPrihlaseni();
+      if (res.ok) { state.ucet = await res.json(); if (state.view === "nastaveni") render(); }
+    } catch { /* bez sítě: zkusí se při dalším načtení */ }
+  }
+
+  async function odhlasit() {
+    try { await fetch("/admin/odhlaseni", { method: "POST", headers: { "X-Silki-CSRF": state.ucet?.csrf || "" } }); } catch { /* i tak na přihlášení */ }
+    location.href = "/prihlaseni";
   }
 
   // ================================================================
@@ -1620,7 +1615,7 @@
     $("#view").innerHTML = `
       <div class="view-head"><h1>Více</h1></div>
       <div class="list boxed">
-        ${[["poptavky", "Poptávky z webu", nove() ? nove() + " nových" : "Formuláře z webu"], ["zakaznici", "Zákazníci", "Kadeřnice, salony, zákaznice"], ["nakupy", "Nákupy", "Nákupy vlasů a jejich náklady"], ["finance", "Finance", "Příjmy, výdaje, výplaty provizí"], ["nastaveni", "Nastavení", "Provize, slevy, ceník, export"]].map(([k, t, s]) => `
+        ${[["poptavky", "Poptávky z webu", nove() ? nove() + " nových" : "Formuláře z webu"], ["zakaznici", "Zákazníci", "Kadeřnice, salony, zákaznice"], ["nakupy", "Nákupy", "Nákupy vlasů a jejich náklady"], ["finance", "Finance", "Příjmy, výdaje, výplaty provizí"], ["nastaveni", "Nastavení", "Účet, provize, slevy, ceník, export"]].map(([k, t, s]) => `
           <button class="row" data-go="${k}"><span style="width:22px;color:var(--gold-deep)">${ICONS[k]}</span>
           <div class="row-main"><div class="row-title">${t}</div><div class="row-sub">${s}</div></div><span aria-hidden="true">›</span></button>`).join("")}
       </div>`;
@@ -1631,6 +1626,15 @@
     const s = S();
     $("#view").innerHTML = `
       <div class="view-head"><h1>Nastavení</h1></div>
+      <section class="card">
+        <h2>Účet</h2>
+        <p class="small muted" style="margin-bottom:10px">${state.ucet ? `Přihlášen(a) jako ${esc(state.ucet.jmeno)}, ${esc(state.ucet.email)}` : "Přihlášení se načítá."}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn" href="/admin/heslo" style="text-decoration:none">Změnit heslo</a>
+          ${state.ucet?.admin ? `<a class="btn" href="/admin/ucty" style="text-decoration:none">Účty</a>` : ""}
+          <button class="btn" type="button" data-odhlasit>Odhlásit</button>
+        </div>
+      </section>
       <form id="set-form">
         <div class="grid cols2">
           <section class="card">
@@ -1658,11 +1662,11 @@
         </div>
         <button class="btn primary" type="submit" style="margin-top:14px">Uložit nastavení</button>
       </form>
-      <section class="card" style="margin-top:14px">
+      ${state.ucet?.admin ? `<section class="card" style="margin-top:14px">
         <h2>Napojení pro Claude</h2>
         <p class="small muted" style="margin-bottom:10px">Klíč, přes který může Claude číst a zapisovat data CRM. Jeho změny jsou v historii pod jménem Claude. Klíč jde kdykoli zrušit.</p>
         <div data-agent><p class="small muted">Načítám…</p></div>
-      </section>
+      </section>` : ""}
       <section class="card">
         <h2>Export a záloha</h2>
         <p class="small muted" style="margin-bottom:10px">Server si dělá jednu zálohu denně. Pro jistotu si jednou za měsíc stáhněte celou zálohu.</p>
@@ -1689,7 +1693,8 @@
       save([{ type: "settings", data }], "Nastavení uloženo");
     });
     $$("[data-exp]").forEach(b => b.addEventListener("click", () => exportData(b.dataset.exp)));
-    agentPanel();
+    $("[data-odhlasit]").addEventListener("click", odhlasit);
+    if ($("[data-agent]")) agentPanel();
   }
 
   async function agentPanel(newKey) {
@@ -1815,11 +1820,13 @@
 
   // Po návratu do záložky načíst čerstvá data (ostatní mezitím mohli něco zapsat)
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible" && state.db && !$(".sheet")) { state.token = decapToken() || state.token; load(); }
+    if (document.visibilityState === "visible" && state.db && !$(".sheet")) load();
   });
 
   // ================================================================
   // 14. Start
   // ================================================================
-  if (state.token) { renderShell(); load(); } else renderLogin();
+  renderShell();
+  load();
+  nactiUcet();
 })();
