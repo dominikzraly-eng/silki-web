@@ -408,6 +408,8 @@ body.menu-open .drawer-panel { transform: translateX(0); }
 .field.invalid .err { display: block; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-5); }
 .form-note { font-size: .84rem; color: var(--ink-2); margin-top: var(--sp-3); }
+.form-turnstile { display: flex; justify-content: center; }
+.form-turnstile iframe { margin-bottom: var(--sp-3); }
 .form-success { display: none; text-align: center; padding: var(--sp-7) var(--sp-4); }
 .form-success.show { display: block; }
 .form-success .ok { width: 64px; height: 64px; border-radius: 50%; background: var(--cream-2); color: var(--gold-deep); display: grid; place-items: center; margin: 0 auto var(--sp-5); }

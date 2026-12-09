@@ -20,6 +20,12 @@ run_worker_first = ["/admin/*", "/data/*", "/foto/*", "/*.html", "/robots.txt", 
 [vars]
 TURNSTILE_SITE_KEY = "0x4AAAAAAGoO7CQIFsxdELQo"
 
+# E-maily z webu (přihlašovací údaje k účtům, potvrzení poptávek) přes Cloudflare Email Service.
+# Doména silkihair.cz má odesílání zapnuté (npx wrangler email sending enable silkihair.cz).
+[[send_email]]
+name = "POSTA"
+allowed_sender_addresses = ["web@silkihair.cz"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "silki-crm"

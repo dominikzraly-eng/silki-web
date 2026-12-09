@@ -26,6 +26,15 @@ async function radek(db, klic) {
   return db.prepare("SELECT hodnota, verze, upraveno, upravil FROM web_obsah WHERE klic = ?1").bind(klic).first();
 }
 
+// Sekce obsahu jako objekt pro server (e-maily): z databáze, jinak soubor z buildu
+export async function nactiSekci(env, origin, klic) {
+  try {
+    const r = await radek(env.DB, klic);
+    if (r) return JSON.parse(r.hodnota);
+  } catch { /* tabulka ještě není nebo poškozený záznam: soubor z buildu */ }
+  return zBuildu(env, origin, klic);
+}
+
 // ---------- Veřejně ----------
 
 // /data/<klic>.json pro web: z databáze, dokud sekci nikdo neuložil, tak soubor z buildu

@@ -192,6 +192,9 @@
   /* ---------- 8. Booking / contact form ---------- */
   /* Verejny klic Web3Forms - urceny primo do klientskeho kodu (viz web3forms.com/docs). */
   var WEB3FORMS_KEY = "51ca21f5-d179-431f-a358-128b091d3054";
+  /* Verejny klic Cloudflare Turnstile (widget silkihair.cz). Overeni bezi nenapadne, ctverecek
+     se ukaze jen podezrelym navstevam. Bez overeni poptavka dorazi taky, jen bez potvrzeni e-mailem. */
+  var TURNSTILE_KEY = "0x4AAAAAAGoO7CQIFsxdELQo";
   var FORM_SUBJECTS = {
     "poptavka": "Nová poptávka z webu silkihair.cz",
     "poptavka-kurz": "Přihláška na kurz z webu silkihair.cz",
@@ -207,6 +210,47 @@
   };
   var form = document.querySelector("form[data-booking]");
   if (form) {
+    var tsWidget = null;
+    var tsSpusteno = false;
+    function spustTurnstile() {
+      if (tsSpusteno) return;
+      tsSpusteno = true;
+      var misto = document.createElement("div");
+      misto.className = "form-turnstile";
+      var tlacitko = form.querySelector('[type="submit"]');
+      form.insertBefore(misto, tlacitko);
+      window.silkiTurnstile = function () {
+        try {
+          tsWidget = window.turnstile.render(misto, {
+            sitekey: TURNSTILE_KEY,
+            appearance: "interaction-only",
+            "response-field": false,
+            /* Chybu (sit, blokovani) Turnstile zkusi znovu sam; poptavka projde i bez nej */
+            "error-callback": function () { return true; },
+            language: LANG,
+            action: (form.getAttribute("name") || "form").replace(/[^a-z0-9_-]/gi, "").slice(0, 32)
+          });
+        } catch (e) { tsWidget = null; }
+      };
+      var s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=silkiTurnstile";
+      s.async = true;
+      document.head.appendChild(s);
+    }
+    /* Turnstile se nacte az pri praci s formularem, ne hned s celou strankou */
+    form.addEventListener("focusin", spustTurnstile);
+    form.addEventListener("pointerdown", spustTurnstile);
+    function tokenTurnstile() {
+      return new Promise(function (hotovo) {
+        var zacatek = Date.now();
+        (function zkus() {
+          var t = "";
+          try { if (window.turnstile && tsWidget !== null) t = window.turnstile.getResponse(tsWidget) || ""; } catch (e) { t = ""; }
+          if (t || !tsSpusteno || Date.now() - zacatek > 4000) return hotovo(t);
+          setTimeout(zkus, 200);
+        })();
+      });
+    }
     var fields = form.querySelectorAll("input[required], select[required], textarea[required]");
     function validateField(el) {
       var wrap = el.closest(".field");
@@ -277,10 +321,14 @@
       /* 2) Interní CRM - poptávka se objeví v evidenci (Poptávky z webu) */
       var crmPole = {};
       fd.forEach(function (v, k) { if (k !== "form-name") crmPole[k] = String(v || ""); });
-      var toCrm = fetch("/api/crm/lead", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ form: formName, fields: crmPole })
+      var toCrm = tokenTurnstile().then(function (token) {
+        var telo = { form: formName, fields: crmPole };
+        if (token) telo.turnstile = token;
+        return fetch("/api/crm/lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(telo)
+        });
       }).then(function (r) {
         if (!r.ok) throw new Error("CRM HTTP " + r.status);
         return "crm";
@@ -291,6 +339,9 @@
         toCrm.catch(function (e) { return e; })
       ]).then(function (res) {
         resetBtn();
+        if (res.indexOf("crm") === -1 && window.turnstile && tsWidget !== null) {
+          try { window.turnstile.reset(tsWidget); } catch (e) { /* nic */ }
+        }
         if (res.indexOf("mail") === -1 && res.indexOf("crm") === -1) {
           showToast(T.sendFail);
           showDirectContact(form);

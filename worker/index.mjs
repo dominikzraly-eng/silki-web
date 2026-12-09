@@ -8,6 +8,7 @@ import { prihlaseny, jmenoVCrm } from "./ucty.mjs";
 import { prihlaseni, heslo, ucty, odhlaseni, zTohotoWebu } from "./stranky-uctu.mjs";
 import { verejnaData, verejnaFotka, apiWebu } from "./obsah.mjs";
 import { prijmiUdalost, zapisRobota, apiNavstevnost } from "./mereni.mjs";
+import { potvrdPoptavku } from "./posta.mjs";
 
 const jsonOdpoved = (status, data) => new Response(JSON.stringify(data), {
   status,
@@ -67,12 +68,16 @@ export default {
       const p = await prihlaseny(request, env.DB);
       const zCookie = p && !p.uzivatel.mustChange && !request.headers.get("Authorization");
       if (zCookie && !cteni(request.method) && !zTohotoWebu(request)) return jsonOdpoved(403, { error: "Nepovolený původ požadavku." });
-      return crm(request, {
+      // Poptávka z webu: po uložení do CRM jde zákazníkovi potvrzení e-mailem (jen s ověřením Turnstile, viz posta.mjs)
+      const kopiePoptavky = path === "/api/crm/lead" && request.method === "POST" ? request.clone() : null;
+      const odpoved = await crm(request, {
         store: d1Store(env.DB),
         sessionUser: zCookie ? jmenoVCrm(p.uzivatel) : null,
         isAdmin: Boolean(zCookie && p.admin),
         ip: request.headers.get("CF-Connecting-IP")
       });
+      if (kopiePoptavky && odpoved.status === 200) ctx.waitUntil(potvrdPoptavku(kopiePoptavky, env, url.origin, request.headers.get("CF-Connecting-IP") || ""));
+      return odpoved;
     }
 
     // Administrace: stránky jen pro přihlášené, soubory (skripty, styly, config) volně jako dřív

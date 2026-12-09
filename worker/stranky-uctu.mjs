@@ -6,6 +6,7 @@ import {
   overHesloStejneDlouho, hashujHeslo, hesloJeDostDlouhe, nahodneHeslo, platnyEmail,
   pocetNeuspechu, zapisUdalost, smazUdalost, overTurnstile, uklid, ipZPozadavku, relativniCil, stejne
 } from "./ucty.mjs";
+import { posliPristup } from "./posta.mjs";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -208,7 +209,8 @@ export async function ucty(request, env, p) {
         const now = Date.now();
         await env.DB.prepare("INSERT INTO uzivatele (id, email, email_lower, jmeno, role, crm_osoba, password_hash, password_changed_at, must_change_password, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1, ?8)")
           .bind(crypto.randomUUID(), email, email, jmeno, role, osoba, hashujHeslo(heslo), now).run();
-        docasne = { email, heslo };
+        const odeslano = await posliPristup(env, new URL(request.url).origin, { email, heslo, novy: true, odpovedet: p.uzivatel.email });
+        docasne = { email, heslo, odeslano };
       }
     } else {
       const u = await najdiPodleId(env.DB, String(data.id || ""));
@@ -217,7 +219,8 @@ export async function ucty(request, env, p) {
         const heslo = nahodneHeslo(20);
         await env.DB.prepare("UPDATE uzivatele SET password_hash = ?1, password_changed_at = ?2, must_change_password = 1 WHERE id = ?3").bind(hashujHeslo(heslo), Date.now(), u.id).run();
         await zrusVsechnyRelace(env.DB, u.id, u.id === p.uzivatel.id ? p.token : undefined);
-        docasne = { email: u.email, heslo };
+        const odeslano = await posliPristup(env, new URL(request.url).origin, { email: u.email, heslo, novy: false, odpovedet: p.uzivatel.email });
+        docasne = { email: u.email, heslo, odeslano };
       } else if (data.akce === "blokovat" || data.akce === "odblokovat") {
         const blok = data.akce === "blokovat";
         if (blok && u.id === p.uzivatel.id) hlaska = { ok: false, text: "Sami sebe zablokovat nejde." };
@@ -246,8 +249,13 @@ export async function ucty(request, env, p) {
 
   const telo = `
 ${hlaska ? `<p class="hlaska${hlaska.ok ? "" : " chyba"}" role="status">${esc(hlaska.text)}</p>` : ""}
-${docasne ? `<div class="hlaska" role="status">
-  <p>Dočasné heslo pro <strong>${esc(docasne.email)}</strong> (ukáže se jen teď):</p>
+${docasne && docasne.odeslano ? `<div class="hlaska" role="status">
+  <p>Přihlašovací údaje odešly e-mailem na <strong>${esc(docasne.email)}</strong>, i s odkazem na přihlášení. Po přihlášení si nastaví vlastní heslo o 15 a více znacích.</p>
+  <details><summary>Zobrazit dočasné heslo</summary><p class="heslo"><code>${esc(docasne.heslo)}</code></p></details>
+  <p>Kdyby e-mail nedorazil ani do spamu, pošlete heslo zvlášť. Ukáže se jen teď.</p>
+</div>` : ""}
+${docasne && !docasne.odeslano ? `<div class="hlaska" role="status">
+  <p>E-mail se nepodařilo odeslat. Dočasné heslo pro <strong>${esc(docasne.email)}</strong> (ukáže se jen teď):</p>
   <p class="heslo"><code>${esc(docasne.heslo)}</code></p>
   <p>Pošlete ho zvlášť od adresy ${esc(new URL(request.url).origin)}/prihlaseni. Po přihlášení si nastaví vlastní heslo o 15 a více znacích.</p>
 </div>` : ""}
@@ -277,7 +285,7 @@ ${lide.map(u => `
     <label>Role <select name="role"><option value="Spravce">Správce: web a CRM</option><option value="Admin">Admin: navíc účty a napojení Clauda</option></select></label>
     <label>V CRM jako <select name="osoba">${volbyOsoby("")}</select></label>
   </div>
-  <p class="napoveda">„V CRM jako“ určuje, komu se počítají provize a pod kým se zapisují změny.</p>
+  <p class="napoveda">„V CRM jako“ určuje, komu se počítají provize a pod kým se zapisují změny. Přihlašovací údaje mu hned odejdou e-mailem, proto adresu zkontrolujte.</p>
   <button type="submit" class="tlacitko">Vytvořit účet</button>
 </form>`;
   return html(stranka({ nadpis: "Účty", telo, p }), hlaska && !hlaska.ok ? 400 : 200);

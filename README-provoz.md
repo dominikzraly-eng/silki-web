@@ -10,6 +10,8 @@
 
 > **Návštěvnost** (`worker/mereni.mjs`, `assets/js/mereni.js`, přehled `admin/navstevnost.js`): vlastní měření bez cookies podle webu MRC Service. Počítá jen silkihair.cz (náhledy na workers.dev ne), data 400 dní. Stránky `.html`, robots.txt, sitemap.xml a llms.txt jdou přes worker (`run_worker_first`) kvůli přehledu robotů. Statické výjimky, které se z administrace nemění: `llms.txt`.
 
+> **E-maily** (`worker/posta.mjs`, šablony `worker/posta-sablony.mjs`): Cloudflare Email Service, odesílatel web@silkihair.cz (binding `POSTA`, odesílání pro doménu zapnuté přes `npx wrangler email sending enable silkihair.cz`). Nový účet a „Nové dočasné heslo“ v Účtech pošlou člověku přihlašovací údaje. Zákazník po poptávce dostane potvrzení v jazyce stránky, jen když formulář prošel Turnstile (widget silkihair.cz, klíče `TURNSTILE_SITE_KEY` a tajemství `TURNSTILE_SECRET_KEY`), nejvýš 2 na schránku a 50 celkem za den. V potvrzení jsou jen pevné volby z formuláře, žádný volně psaný text. Odpovědi jdou na e-mail z Kontaktů. Upozornění na novou poptávku dál chodí přes Web3Forms.
+
 ## Jazyky (cs, de, en)
 
 - Česky je kořen webu, německy `/de/`, anglicky `/en/`. Každá stránka má ve všech jazycích stejný název souboru.
