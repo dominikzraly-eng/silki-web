@@ -1,0 +1,36 @@
+/* Návštěvnost ve správě webu: doplněk ke crm.css a web.css */
+.nv-lista { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.nv-lista .chips { margin-bottom: 0; }
+.nv-obdobi { font-size: 13px; color: var(--ink-3); margin: -6px 0 14px; }
+.nv-obdobi:empty { display: none; }
+.nv-data > .note { margin-bottom: 14px; }
+
+.nv-graf { height: 160px; border-bottom: 1px solid var(--line); }
+.nv-graf svg { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.nv-zasah { fill: transparent; }
+.nv-sloupec { fill: var(--gold); }
+.nv-den.aktivni .nv-zasah { fill: var(--cream-2); }
+.nv-den.aktivni .nv-sloupec { fill: var(--gold-deep); }
+.nv-osa { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.nv-info { margin-top: 8px; min-height: 1.45em; font-size: 14px; font-variant-numeric: tabular-nums; }
+.nv-dny { margin-top: 10px; border-top: 1px solid var(--line-2); padding-top: 8px; }
+.nv-dny summary { cursor: pointer; color: var(--ink-2); font-size: 14px; padding: 6px 0; }
+.nv-dny .nv-posun { max-height: 320px; overflow-y: auto; }
+
+.nv-posun { overflow-x: auto; }
+.nv-posun table.t th.r, .nv-posun table.t td.r { padding-left: 12px; padding-right: 0; }
+.nv-posun table.t td:first-child { word-break: break-word; }
+.nv-posun table.t a { color: var(--gold-deep); }
+
+.card h2.nv-dalsi { margin-top: 18px; }
+.nv-pozn { font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+.nv-pozn--nahore { margin: 0 0 12px; }
+.row-end.num { font-weight: 600; }
+.nv-zalom .row-title, .nv-zalom .row-sub { white-space: normal; overflow-wrap: anywhere; }
+
+.nv-skupiny { display: grid; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--cream-2); }
+.nv-skupiny dt { font-size: 13px; font-weight: 600; }
+.nv-skupiny dd { margin: 0; font-size: 13px; color: var(--ink-2); }
+@media (min-width: 700px) { .nv-skupiny { grid-template-columns: 1fr 1fr; } }
+
+.nv-vlastni .btn { margin-top: 8px; }

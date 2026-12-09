@@ -38,6 +38,9 @@
     .legal .identity dt { font-weight: 600; color: var(--ink); font-size: .9rem; }
     .legal .identity dd { margin: 0; color: var(--ink-2); font-size: .9rem; }
     .legal .eff { font-size: .86rem; color: var(--ink-2); margin-top: var(--sp-7); padding-top: var(--sp-5); border-top: 1px solid var(--line-2); }
+    .legal .mereni-volba { background: var(--ivory); border: 1px solid var(--line-2); border-radius: var(--radius-lg); padding: var(--sp-5) var(--sp-6); margin: var(--sp-5) 0 var(--sp-6); }
+    .legal .mereni-volba .btn { margin: var(--sp-3) 0; }
+    .legal .mereni-volba .pozn { font-size: .9rem; }
   </style>
 </head>
 <body>
@@ -88,7 +91,7 @@
         <nav class="crumbs reveal" aria-label="Drobečková navigace"><a href="index.html">Domů</a><span>/</span><span>Ochrana osobních údajů</span></nav>
         <span class="eyebrow center reveal">Právní informace</span>
         <h1 class="reveal" data-delay="1">Ochrana osobních údajů</h1>
-        <p class="reveal" data-delay="2">Jak nakládáme s vašimi osobními údaji dle nařízení GDPR. Účinné od 26.&nbsp;11.&nbsp;2026.</p>
+        <p class="reveal" data-delay="2">Jak nakládáme s vašimi osobními údaji dle nařízení GDPR. Účinné od 9.&nbsp;12.&nbsp;2026.</p>
       </div>
     </section>
 
@@ -114,21 +117,23 @@
             <li>u kadeřnic a salonů název firmy, IČO a město,</li>
             <li>obsah vaší zprávy a údaje potřebné k vyřízení objednávky či kurzu (např. fakturační a dodací údaje).</li>
           </ul>
+          <p>Při návštěvě webu navíc vznikají údaje o návštěvnosti bez cookies, popsané v bodě 6.</p>
 
           <h2>3. Účely a právní základy zpracování</h2>
           <ul>
             <li><strong>Vyřízení poptávky, objednávky nebo přihlášky na kurz a komunikace s vámi</strong>: plnění smlouvy a opatření přijatá před jejím uzavřením (čl. 6 odst. 1 písm. b GDPR).</li>
             <li><strong>Vedení účetnictví a plnění zákonných povinností</strong>: splnění právní povinnosti (čl. 6 odst. 1 písm. c GDPR).</li>
             <li><strong>Odpověď na dotaz zaslaný přes formulář</strong>: náš oprávněný zájem, případně váš souhlas (čl. 6 odst. 1 písm. f nebo a GDPR).</li>
+            <li><strong>Měření návštěvnosti a zlepšování webu</strong>: náš oprávněný zájem (čl. 6 odst. 1 písm. f GDPR), podrobně v bodě 6.</li>
           </ul>
 
           <h2>4. Doba uchování</h2>
-          <p>Osobní údaje uchováváme jen po dobu nezbytně nutnou k naplnění uvedených účelů a dále po dobu stanovenou právními předpisy (např. účetní a daňové doklady po zákonem stanovenou dobu). Nezávazné poptávky, které nevedou k objednávce, mažeme nejpozději 12&nbsp;měsíců od posledního kontaktu, a to z databáze i z e-mailové schránky. Zálohy databáze se přepisují a smažou nejpozději do 30&nbsp;dnů.</p>
+          <p>Osobní údaje uchováváme jen po dobu nezbytně nutnou k naplnění uvedených účelů a dále po dobu stanovenou právními předpisy (např. účetní a daňové doklady po zákonem stanovenou dobu). Nezávazné poptávky, které nevedou k objednávce, mažeme nejpozději 12&nbsp;měsíců od posledního kontaktu, a to z databáze i z e-mailové schránky. Zálohy databáze se přepisují a smažou nejpozději do 30&nbsp;dnů. Záznamy z vlastního měření návštěvnosti mažeme po 400&nbsp;dnech.</p>
 
           <h2>5. Příjemci a zpracovatelé</h2>
           <p>Vaše údaje nepředáváme třetím stranám k marketingovým účelům a neprodáváme je. K údajům mohou mít v nezbytném rozsahu přístup naši zpracovatelé:</p>
           <ul>
-            <li>Cloudflare, Inc.: hosting webu a databáze poptávek,</li>
+            <li>Cloudflare, Inc.: hosting webu, databáze poptávek a statistik návštěvnosti,</li>
             <li>Web3Forms: doručení odeslaných formulářů na náš e-mail,</li>
             <li>Google (Gmail): e-mailová schránka,</li>
             <li>Meta (WhatsApp Ireland Limited): komunikace přes WhatsApp,</li>
@@ -138,7 +143,20 @@
 
           <h2>6. Cookies a měření návštěvnosti</h2>
           <p>Web silkihair.cz používá pouze technicky nezbytné soubory cookies, které jsou nutné pro jeho základní fungování. Nepoužíváme marketingové ani sledovací cookies.</p>
+          <h3>Cloudflare Web Analytics</h3>
           <p>Návštěvnost měříme službou Cloudflare Web Analytics. Sleduje počet zobrazení stránek, odkud návštěva přišla, zemi, typ zařízení, prohlížeč, operační systém a rychlost načtení stránky. Služba nepoužívá cookies ani úložiště prohlížeče a podle společnosti Cloudflare nerozpoznává jednotlivé návštěvníky podle IP adresy ani podle údajů o prohlížeči. Právním základem je náš oprávněný zájem na provozu a zlepšování webu podle čl. 6 odst. 1 písm. f) GDPR.</p>
+
+          <h3 id="mereni">Vlastní měření návštěvnosti bez cookies</h3>
+          <p><strong>Co zaznamenáváme:</strong> kterou stránku jste otevřeli (bez parametrů v adrese), odkud jste přišli (jen doména, třeba Google nebo Instagram, případně název kampaně), jestli jste na mobilu, tabletu nebo počítači, na které tlačítko nebo odkaz jste klikli, třeba WhatsApp nebo Instagram, a že jste odeslali poptávku. Obsah formuláře do statistik nejde. Roboty ani správu webu nepočítáme.</p>
+          <p><strong>Jak poznáme návštěvníka:</strong> server z IP adresy a údajů o prohlížeči spočítá zkrácený otisk, do kterého přimíchá náhodnou sůl. Sůl se každý den vymění a stará se smaže, takže otisky z různých dnů nejde propojit. IP adresu ani celý popis prohlížeče do statistik neukládáme. Do vašeho prohlížeče nic nezapisujeme, jedinou výjimkou je volba Nepočítat tento prohlížeč níže.</p>
+          <p><strong>Roboti vyhledávačů a AI:</strong> když web projde robot vyhledávače nebo AI asistenta (třeba Google, Seznam nebo ChatGPT), zapíšeme si, který robot to byl, kterou stránku otevřel a kdy. Robota poznáme podle toho, jak se sám představí. IP adresu robota neukládáme.</p>
+          <p><strong>Proč:</strong> chceme vědět, co lidé na webu hledají, odkud přicházejí a kde web nefunguje. Je to náš oprávněný zájem (čl. 6 odst. 1 písm. f) GDPR). Statistiky vidí jen přihlášená správa webu, nikomu je nepředáváme. Data jsou uložená u Cloudflare (viz bod 5).</p>
+          <p><strong>Jak dlouho:</strong> záznamy mažeme po 400&nbsp;dnech.</p>
+          <div class="mereni-volba" data-mereni-volba data-nemerit hidden>
+            <p data-mereni-stav aria-live="polite">Tento prohlížeč se do našeho vlastního měření počítá.</p>
+            <button type="button" class="btn btn-outline" data-mereni-prepinac>Nepočítat tento prohlížeč</button>
+            <p class="pozn">Volba se uloží jen v tomto prohlížeči (úložiště prohlížeče, klíč silki-nemerit, není to cookie). Na jiném telefonu nebo počítači ji zapněte znovu. Zrušíte ji stejným tlačítkem nebo smazáním dat webu v prohlížeči.</p>
+          </div>
 
           <h2>7. Vaše práva</h2>
           <p>Ve vztahu ke svým osobním údajům máte zejména právo:</p>
@@ -146,7 +164,7 @@
             <li>na přístup k údajům a na jejich opravu,</li>
             <li>na výmaz („právo být zapomenut") a na omezení zpracování,</li>
             <li>na přenositelnost údajů,</li>
-            <li>vznést námitku proti zpracování,</li>
+            <li>vznést námitku proti zpracování, například proti měření návštěvnosti,</li>
             <li>kdykoli odvolat udělený souhlas.</li>
           </ul>
           <p>Svá práva uplatníte na e-mailu <a href="mailto:tereza.celedova@gmail.com">tereza.celedova@gmail.com</a>.</p>
@@ -154,7 +172,7 @@
           <h2>8. Dozorový úřad</h2>
           <p>Máte-li za to, že zpracováním vašich údajů byla porušena pravidla ochrany osobních údajů, můžete podat stížnost u Úřadu pro ochranu osobních údajů, se sídlem Pplk. Sochora 27, 170&nbsp;00 Praha 7, <a href="https://www.uoou.cz" target="_blank" rel="noopener">www.uoou.cz</a>.</p>
 
-          <p class="eff">Tyto zásady ochrany osobních údajů jsou účinné od 26.&nbsp;11.&nbsp;2026.</p>
+          <p class="eff">Tyto zásady ochrany osobních údajů jsou účinné od 9.&nbsp;12.&nbsp;2026.</p>
         </div>
       </div>
     </section>
@@ -183,5 +201,7 @@
   </footer>
 
   <script src="assets/js/main.js"></script>
+
+  <script src="assets/js/mereni.js" defer></script>
 </body>
 </html>

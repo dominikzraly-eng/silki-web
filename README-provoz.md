@@ -4,15 +4,17 @@
 >
 > **Přihlášení** do administrace a CRM je e-mailem a heslem (`/prihlaseni`, stejný princip jako web MRC Service): účty a relace v D1 (`worker/ucty.mjs`, tabulky z `worker/migrace-0002-ucty.sql`), účty zakládá Admin na `/admin/ucty`, první účet `node tools/ucet.mjs --remote ...` (dočasné heslo do souboru mimo repo). Volitelně Turnstile: `TURNSTILE_SITE_KEY` do `[vars]` ve `wrangler.toml` a tajemství `TURNSTILE_SECRET_KEY`, bez nich se po 5 špatných pokusech přihlášení na 15 minut zastaví.
 >
-> **Úprava webu** (`/admin/`, `admin/web.js`, pravidla polí v `admin/web-schema.mjs`): sortiment, kontakty, termín kurzu, fotky na místech a galerie. Ukládá se do D1 (`worker/obsah.mjs`, tabulky z `worker/migrace-0003-obsah-webu.sql`) a web to ukáže hned, bez nového nasazení. Web čte `/data/<sekce>.json` přes worker: sekce uložená v administraci jde z databáze, jinak soubor `data/*.json` z repa (ten je jen výchozí stav, po prvním uložení v administraci se jeho změny na webu neprojeví). Nové fotky jsou v D1 na `/foto/<id>.jpg`, původní zůstávají v `assets/img/uploads/`. Každá sekce má historii posledních 50 verzí s tlačítkem Vrátit.
+> **Úprava webu** (`/admin/`, `admin/web.js`, pravidla polí v `admin/web-schema.mjs`): přehled s upozorněním (proběhlý kurz, prázdný sklad), sortiment, ceník (ceny práce a tabulka Kč/g, `data/cenik.json`), kontakty, termín a ceny kurzu, fotky na místech, galerie a návštěvnost. Na mobilu jde přidat na plochu jako aplikace (`admin/sprava.webmanifest`). Ukládá se do D1 (`worker/obsah.mjs`, tabulky z `worker/migrace-0003-obsah-webu.sql`) a web to ukáže hned, bez nového nasazení. Web čte `/data/<sekce>.json` přes worker: sekce uložená v administraci jde z databáze, jinak soubor `data/*.json` z repa (ten je jen výchozí stav, po prvním uložení v administraci se jeho změny na webu neprojeví). Nové fotky jsou v D1 na `/foto/<id>.jpg`, původní zůstávají v `assets/img/uploads/`. Každá sekce má historii posledních 50 verzí s tlačítkem Vrátit.
 >
-> **Pořadí při prvním nasazení** (push do main nasazuje hned): 1. `npx wrangler d1 execute silki-crm --remote --file worker/migrace-0002-ucty.sql`, 2. totéž s `worker/migrace-0003-obsah-webu.sql`, 3. `node tools/ucet.mjs --remote ...` pro první účty, 4. teprve potom push. Po nasazení smazat starou GitHub OAuth App a z Workeru tajemství OAUTH_CLIENT_ID a OAUTH_CLIENT_SECRET.
+> **Pořadí při prvním nasazení** (push do main nasazuje hned): 1. `npx wrangler d1 execute silki-crm --remote --file worker/migrace-0002-ucty.sql`, 2. totéž s `worker/migrace-0003-obsah-webu.sql` a `worker/migrace-0004-mereni.sql`, 3. `node tools/ucet.mjs --remote ...` pro první účty, 4. teprve potom push. Každá nová migrace jde na ostrou D1 vždy před push. Tajemství OAUTH_CLIENT_ID a OAUTH_CLIENT_SECRET jsou z Workeru smazaná (9. 12. 2026), GitHub OAuth App smaže majitel účtu na GitHubu.
+
+> **Návštěvnost** (`worker/mereni.mjs`, `assets/js/mereni.js`, přehled `admin/navstevnost.js`): vlastní měření bez cookies podle webu MRC Service. Počítá jen silkihair.cz (náhledy na workers.dev ne), data 400 dní. Stránky `.html`, robots.txt, sitemap.xml a llms.txt jdou přes worker (`run_worker_first`) kvůli přehledu robotů. Statické výjimky, které se z administrace nemění: `llms.txt`.
 
 ## Jazyky (cs, de, en)
 
 - Česky je kořen webu, německy `/de/`, anglicky `/en/`. Každá stránka má ve všech jazycích stejný název souboru.
 - Texty stránek v DE a EN se mění v kódu (`de/*.html`, `en/*.html`), ne v administraci. Při změně české stránky je potřeba upravit i obě překladové.
-- Data z administrace (culíky, ceny, fotky, galerie, termín kurzu, kontakty) se propíšou do všech jazyků samy. Odstíny se překládají v `assets/js/main.js` (sekce 1, `TEXTS`).
+- Data z administrace (culíky, ceník, ceny a termín kurzu, fotky, galerie, kontakty) se propíšou do všech jazyků samy. Čísla v HTML (ceník, ceny kurzu) jsou jen záloha pro prohlížeč bez JS, mění se v administraci. Výjimka je `llms.txt`, ten je statický. Odstíny se překládají v `assets/js/main.js` (sekce 1, `TEXTS`).
 - Poptávky z DE a EN stránek mají v předmětu e-mailu `[DE]` nebo `[EN]` a v CRM pole jazyk.
 - Termín kurzu: když datum v administraci proběhne, web sám ukáže „Další termín brzy“.
 
@@ -157,16 +159,11 @@ Klidně tedy web na Netlify + pošta přes Google Workspace současně.
 
 ## 6. První přihlášení do administrace
 
-1. Otevřete `https://VASE-DOMENA/admin` (nebo zatím `https://silkihair.netlify.app/admin`).
-2. **Login with GitHub** → potvrdíte přístup.
-3. Uvidíte dvě sekce:
-   - **Sortiment (culíky)** — přidávání/úprava jednotlivých kusů (odstín, délka,
-     gramáž, cena za gram, fotka, stav skladem/prodáno, zda se má zobrazit na
-     hlavní stránce). Cena se na webu dopočítá sama.
-   - **Kontaktní údaje** — telefon, e-mail, Instagram, lokalita — projeví se
-     automaticky všude na webu.
-4. Po uložení změny (**Publish** / **Save**) Decap CMS vytvoří commit na GitHubu
-   → Netlify web automaticky přenasadí → změna je do ~1 minuty živá.
+1. Otevřete `https://silkihair.cz/prihlaseni` (odkaz Přihlášení je i v patičce webu).
+2. Přihlaste se e-mailem a dočasným heslem od Admina. Hned potom si nastavíte vlastní heslo (aspoň 15 znaků).
+3. Otevře se Přehled: upozornění, co na webu chybí nebo je potřeba upravit, a karty sekcí (Sortiment, Galerie, Kurz, Ceník, Fotky na webu, Kontakty, Návštěvnost). Na mobilu jsou dole Přehled, Sortiment, Galerie, Kurz a Více.
+4. Každé Uložit je na webu hned. Omyl vrátí Historie změn u sekce.
+5. Na iPhonu v Safari: Sdílet, Přidat na plochu. Správa se pak otevírá jako aplikace. S volbou Pamatovat si mě 30 dní se v ní stačí přihlásit jednou za měsíc.
 
 ---
 

@@ -38,6 +38,9 @@
     .legal .identity dt { font-weight: 600; color: var(--ink); font-size: .9rem; }
     .legal .identity dd { margin: 0; color: var(--ink-2); font-size: .9rem; }
     .legal .eff { font-size: .86rem; color: var(--ink-2); margin-top: var(--sp-7); padding-top: var(--sp-5); border-top: 1px solid var(--line-2); }
+    .legal .mereni-volba { background: var(--ivory); border: 1px solid var(--line-2); border-radius: var(--radius-lg); padding: var(--sp-5) var(--sp-6); margin: var(--sp-5) 0 var(--sp-6); }
+    .legal .mereni-volba .btn { margin: var(--sp-3) 0; }
+    .legal .mereni-volba .pozn { font-size: .9rem; }
   </style>
 </head>
 <body>
@@ -88,7 +91,7 @@
         <nav class="crumbs reveal" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><span>Privacy policy</span></nav>
         <span class="eyebrow center reveal">Legal information</span>
         <h1 class="reveal" data-delay="1">Privacy policy</h1>
-        <p class="reveal" data-delay="2">How we handle your personal data under the GDPR. Effective from 26&nbsp;November&nbsp;2026.</p>
+        <p class="reveal" data-delay="2">How we handle your personal data under the GDPR. Effective from 9&nbsp;December&nbsp;2026.</p>
       </div>
     </section>
 
@@ -115,21 +118,23 @@
             <li>for hairdressers and salons, the company name, company ID (IČO) and town or city,</li>
             <li>the content of your message and the details needed to process an order or course booking (such as billing and delivery details).</li>
           </ul>
+          <p>When you visit the website, we also collect usage data without cookies, as described in section 6.</p>
 
           <h2>3. Purposes and legal bases for processing</h2>
           <ul>
             <li><strong>Handling your enquiry, order or course application and communicating with you</strong>: performance of a contract and steps taken before entering into it (Article 6(1)(b) GDPR).</li>
             <li><strong>Keeping accounts and meeting legal obligations</strong>: compliance with a legal obligation (Article 6(1)(c) GDPR).</li>
             <li><strong>Replying to a question sent through the form</strong>: our legitimate interest, or your consent (Article 6(1)(f) or (a) GDPR).</li>
+            <li><strong>Measuring visits and improving the website</strong>: our legitimate interest (Article 6(1)(f) GDPR), see section 6 for details.</li>
           </ul>
 
           <h2>4. How long we keep data</h2>
-          <p>We keep personal data only for as long as necessary for the purposes above, and then for the period required by law (for example, accounting and tax records for the statutory period). We delete non-binding enquiries that do not lead to an order from our database and our mailbox no later than 12&nbsp;months after the last contact. Database backups are overwritten and deleted within 30&nbsp;days at the latest.</p>
+          <p>We keep personal data only for as long as necessary for the purposes above, and then for the period required by law (for example, accounting and tax records for the statutory period). We delete non-binding enquiries that do not lead to an order from our database and our mailbox no later than 12&nbsp;months after the last contact. Database backups are overwritten and deleted within 30&nbsp;days at the latest. We delete records from our own visitor measurement after 400&nbsp;days.</p>
 
           <h2>5. Recipients and processors</h2>
           <p>We do not pass your data to third parties for marketing purposes and we do not sell it. Our processors may have access to the data to the extent necessary:</p>
           <ul>
-            <li>Cloudflare, Inc.: website hosting and the enquiry database,</li>
+            <li>Cloudflare, Inc.: website hosting, the enquiry database and visitor statistics,</li>
             <li>Web3Forms: delivering submitted forms to our email,</li>
             <li>Google (Gmail): email inbox,</li>
             <li>Meta (WhatsApp Ireland Limited): communication via WhatsApp,</li>
@@ -139,7 +144,20 @@
 
           <h2>6. Cookies and visitor measurement</h2>
           <p>silkihair.cz only uses technically necessary cookies that the website needs to work. We do not use marketing or tracking cookies.</p>
+          <h3>Cloudflare Web Analytics</h3>
           <p>We measure visits with Cloudflare Web Analytics. It records the number of page views, where a visit came from, the country, device type, browser, operating system and page load time. The service does not use cookies or browser storage and, according to Cloudflare, does not recognise individual visitors by their IP address or browser data. The legal basis is our legitimate interest in running and improving the website under Article 6(1)(f) GDPR.</p>
+
+          <h3 id="mereni">Our own visitor measurement without cookies</h3>
+          <p><strong>What we record:</strong> which page you opened (without parameters in the address), where you came from (only the domain, such as Google or Instagram, and the campaign name if there is one), whether you are on a phone, tablet or computer, which button or link you clicked, such as WhatsApp or Instagram, and that you sent an enquiry. The content of forms never goes into the statistics. We do not count bots or the site's own administration.</p>
+          <p><strong>How we tell visitors apart:</strong> the server creates a shortened hash from your IP address and browser details, mixed with a random value (salt). The salt changes every day and the old one is deleted, so hashes from different days cannot be linked. We do not store your IP address or your full browser details in the statistics. We store nothing in your browser, except the ‘Don't count this browser’ setting below.</p>
+          <p><strong>Search engine and AI bots:</strong> when a crawler from a search engine or an AI assistant (such as Google, Seznam or ChatGPT) visits the site, we record which bot it was, which page it opened and when. We recognise bots by how they identify themselves. We do not store their IP address.</p>
+          <p><strong>Why:</strong> we want to know what people look for on the site, where they come from and where the site does not work well. The legal basis is our legitimate interest (Article 6(1)(f) GDPR). Only the logged-in site administration can see the statistics, and we do not share them with anyone. The data is stored with Cloudflare (see section 5).</p>
+          <p><strong>How long:</strong> we delete the records after 400&nbsp;days.</p>
+          <div class="mereni-volba" data-mereni-volba data-nemerit hidden>
+            <p data-mereni-stav aria-live="polite">This browser is counted in our own measurement.</p>
+            <button type="button" class="btn btn-outline" data-mereni-prepinac>Don't count this browser</button>
+            <p class="pozn">This setting is saved only in this browser (browser storage, key silki-nemerit, not a cookie). Set it again on any other phone or computer. You can undo it with the same button or by clearing this site's data in your browser.</p>
+          </div>
 
           <h2>7. Your rights</h2>
           <p>In relation to your personal data, you have the right in particular:</p>
@@ -147,7 +165,7 @@
             <li>to access your data and have it corrected,</li>
             <li>to erasure (the ‘right to be forgotten’) and to restriction of processing,</li>
             <li>to data portability,</li>
-            <li>to object to processing,</li>
+            <li>to object to processing, for example to visitor measurement,</li>
             <li>to withdraw your consent at any time.</li>
           </ul>
           <p>You can exercise your rights by emailing <a href="mailto:tereza.celedova@gmail.com">tereza.celedova@gmail.com</a>.</p>
@@ -155,7 +173,7 @@
           <h2>8. Supervisory authority</h2>
           <p>If you believe that the processing of your data has breached data protection rules, you can lodge a complaint with the Czech Office for Personal Data Protection (Úřad pro ochranu osobních údajů), Pplk. Sochora 27, 170&nbsp;00 Praha 7, <a href="https://www.uoou.cz" target="_blank" rel="noopener">www.uoou.cz</a>.</p>
 
-          <p class="eff">This privacy policy is effective from 26&nbsp;November&nbsp;2026.</p>
+          <p class="eff">This privacy policy is effective from 9&nbsp;December&nbsp;2026.</p>
         </div>
       </div>
     </section>
@@ -184,5 +202,7 @@
   </footer>
 
   <script src="../assets/js/main.js"></script>
+
+  <script src="../assets/js/mereni.js" defer></script>
 </body>
 </html>

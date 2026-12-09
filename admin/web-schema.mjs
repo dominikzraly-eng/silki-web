@@ -48,12 +48,39 @@ export const SEKCE = [
   {
     klic: "kurz",
     nazev: "Kurz",
-    popis: "Datum dalšího kurzu. Promítne se na stránku Kurzy ve všech jazycích. Když datum proběhne nebo je prázdné, web ukáže Další termín brzy.",
-    pole: [{ name: "datum", label: "Datum kurzu", typ: "datum" }]
+    popis: "Datum a ceny dalšího kurzu. Promítne se na stránku Kurzy ve všech jazycích. Když datum proběhne nebo je prázdné, web ukáže Další termín brzy.",
+    pole: [
+      { name: "datum", label: "Datum kurzu", typ: "datum" },
+      { name: "cena", label: "Cena kurzu (Kč)", typ: "cislo", povinne: true, min: 1, maxCislo: 500000 },
+      { name: "cena_balicek", label: "Cena se startovacím balíčkem (Kč)", typ: "cislo", povinne: true, min: 1, maxCislo: 500000 }
+    ]
+  },
+  {
+    klic: "cenik",
+    nazev: "Ceník",
+    popis: "Stránka Ceník ve všech jazycích: ceny práce za pramen a tabulka cen za gram podle délky a odstínu. Ceny jednotlivých kusů se mění v Sortimentu.",
+    pole: [
+      {
+        name: "prace", label: "Práce, cena za pramen (Kč)", typ: "objekt", pole: [
+          { name: "nasazeni", label: "Nasazení", typ: "cislo", povinne: true, min: 0, maxCislo: 10000 },
+          { name: "obnova", label: "Obnova", typ: "cislo", povinne: true, min: 0, maxCislo: 10000 },
+          { name: "keratinovani", label: "Keratinování", typ: "cislo", povinne: true, min: 0, maxCislo: 10000 }
+        ]
+      },
+      {
+        name: "radky", label: "Cena za gram podle délky", typ: "seznam", min: 1, max: 30, jednotne: "Řádek",
+        pole: [
+          { name: "delka", label: "Délka (cm)", typ: "text", povinne: true, max: 12, vzor: "^[0-9]{1,3}( ?[–-] ?[0-9]{1,3}|\\+)?$", chybaVzoru: "napište rozmezí, např. 41–45" },
+          { name: "tmave", label: "Tmavé (Kč/g)", typ: "cislo", povinne: true, min: 1, maxCislo: 10000 },
+          { name: "stredni", label: "Střední (Kč/g)", typ: "cislo", povinne: true, min: 1, maxCislo: 10000 },
+          { name: "blond", label: "Blond (Kč/g)", typ: "cislo", povinne: true, min: 1, maxCislo: 10000 }
+        ]
+      }
+    ]
   },
   {
     klic: "images",
-    nazev: "Fotky",
+    nazev: "Fotky na webu",
     popis: "Jedna fotka na jednom konkrétním místě webu. Nová fotka nahradí tu starou přesně tam.",
     pole: [
       fotkaSPopiskem("hero_domu", "Domů, úvodní fotka"),
@@ -103,6 +130,7 @@ function ocisti(def, v, cesta) {
     }
     case "cislo": {
       const n = typeof v === "number" ? v : Number(String(v ?? "").replace(",", ".").replace(/\s/g, ""));
+      if ((v === "" || v == null) && !def.povinne) return null;
       if (v === "" || v == null || !Number.isFinite(n)) chyba("vyplňte číslo");
       if (n < (def.min ?? 0) || n > (def.maxCislo ?? 100000)) chyba(`číslo od ${def.min ?? 0} do ${def.maxCislo ?? 100000}`);
       return n;
@@ -135,6 +163,7 @@ function ocisti(def, v, cesta) {
       if (v == null) v = [];
       if (!Array.isArray(v)) chyba("neplatný seznam");
       if (v.length > (def.max || 500)) chyba(`nejvýš ${def.max || 500} položek`);
+      if (def.min && v.length < def.min) chyba(`aspoň ${def.min} ${def.min === 1 ? "řádek" : "řádky"}`);
       return v.map((x, i) => ocisti({ typ: "objekt", label: `${def.jednotne || "Položka"} č. ${i + 1}`, pole: def.pole }, x, cesta));
     }
     default:

@@ -72,6 +72,7 @@
   };
   var T = TEXTS[LANG];
   function shadeName(s) { return T.shades[s] || s || ""; }
+  function cislo(n) { return Number(n).toLocaleString(T.numLocale); }
   // Data i fotky leží v kořeni webu, i když stránka běží v /de/ nebo /en/
   function abs(u) { u = String(u || ""); return /^(https?:|\/|data:|blob:)/.test(u) ? u : "/" + u; }
   function esc(s) {
@@ -387,10 +388,28 @@
   (function () {
     var els = document.querySelectorAll("[data-kurz]");
     var stavy = document.querySelectorAll("[data-kurz-stav]");
-    if (!els.length && !stavy.length) return;
+    var ceny = document.querySelectorAll("[data-kurz-cena]");
+    if (!els.length && !stavy.length && !ceny.length) return;
     fetch("/data/kurz.json")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (kurz) {
+        if (kurz) ceny.forEach(function (el) {
+          var n = kurz[el.getAttribute("data-kurz-cena")];
+          if (typeof n === "number" && n > 0) el.textContent = cislo(n);
+        });
+        // Cena v JSON-LD kurzu pro vyhledávače stejná jako na stránce
+        if (kurz && typeof kurz.cena === "number" && kurz.cena > 0) {
+          document.querySelectorAll('script[type="application/ld+json"]').forEach(function (s) {
+            if (s.textContent.indexOf('"Offer"') === -1) return;
+            try {
+              var ld = JSON.parse(s.textContent);
+              if (ld && ld.offers && ld.offers["@type"] === "Offer") {
+                ld.offers.price = String(kurz.cena);
+                s.textContent = JSON.stringify(ld);
+              }
+            } catch (e) { /* nechat původní */ }
+          });
+        }
         var m = kurz && /^(\d{4})-(\d{2})-(\d{2})/.exec(kurz.datum || "");
         if (!m) return;
         var dnes = new Date(); dnes.setHours(0, 0, 0, 0);
@@ -412,6 +431,37 @@
         });
       })
       .catch(function () { /* zůstane výchozí stav z HTML */ });
+  })();
+
+  /* ---------- 9b3. Ceník (data/cenik.json) ----------
+     Ceny práce ([data-cena-prace]) a řádky tabulky cen za gram ([data-cenik-radky])
+     se mění v adminu. Čísla v HTML zůstávají jako záloha bez JS. */
+  (function () {
+    var prace = document.querySelectorAll("[data-cena-prace]");
+    var tbody = document.querySelector("[data-cenik-radky]");
+    if (!prace.length && !tbody) return;
+    fetch("/data/cenik.json")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cenik) {
+        if (!cenik) return;
+        prace.forEach(function (el) {
+          var n = cenik.prace && cenik.prace[el.getAttribute("data-cena-prace")];
+          if (typeof n === "number") el.textContent = cislo(n);
+        });
+        if (!tbody || !Array.isArray(cenik.radky) || !cenik.radky.length) return;
+        var frag = document.createDocumentFragment();
+        cenik.radky.forEach(function (r) {
+          var tr = document.createElement("tr");
+          [String(r.delka || "").replace(/ ?- ?/, "–"), cislo(r.tmave), cislo(r.stredni), cislo(r.blond)].forEach(function (t) {
+            var td = document.createElement("td");
+            td.textContent = t;
+            tr.appendChild(td);
+          });
+          frag.appendChild(tr);
+        });
+        tbody.replaceChildren(frag);
+      })
+      .catch(function () { /* zůstane ceník z HTML */ });
   })();
 
   /* ---------- 9c. Named page images (data/images.json) ----------

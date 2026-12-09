@@ -1,11 +1,13 @@
 // Cloudflare Worker pro silkihair.cz: statický web (adresy .html zůstávají beze změny),
 // přihlášení e-mailem a heslem (/prihlaseni, účty v D1), administrace obsahu webu (/admin/, obsah
-// a fotky v D1, web je čte přes /data/*.json a /foto/*.jpg) a interní CRM (/api/crm/*, data v D1).
+// a fotky v D1, web je čte přes /data/*.json a /foto/*.jpg), vlastní měření návštěvnosti bez cookies (/api/mereni)
+// a interní CRM (/api/crm/*, data v D1).
 import { handle as crm } from "../netlify/functions/crm/core.mjs";
 import { d1Store } from "./store-d1.mjs";
 import { prihlaseny, jmenoVCrm } from "./ucty.mjs";
 import { prihlaseni, heslo, ucty, odhlaseni, zTohotoWebu } from "./stranky-uctu.mjs";
 import { verejnaData, verejnaFotka, apiWebu } from "./obsah.mjs";
+import { prijmiUdalost, zapisRobota, apiNavstevnost } from "./mereni.mjs";
 
 const jsonOdpoved = (status, data) => new Response(JSON.stringify(data), {
   status,
@@ -47,11 +49,16 @@ export default {
     m = /^\/foto\/([^/]+)\.jpg$/.exec(path);
     if (m && cteni(request.method)) return verejnaFotka(request, env, ctx, m[1]);
 
+    if (path === "/api/mereni") return prijmiUdalost(request, env, ctx);
+
     if (path.startsWith("/api/web/")) {
       const p = await prihlaseny(request, env.DB);
       if (!p) return jsonOdpoved(401, { error: "Přihlášení vypršelo. Přihlaste se znovu." });
       if (p.uzivatel.mustChange) return jsonOdpoved(403, { error: "Nejdřív si nastavte vlastní heslo." });
       if (!cteni(request.method) && !zTohotoWebu(request)) return jsonOdpoved(403, { error: "Nepovolený původ požadavku." });
+      if (path === "/api/web/navstevnost" || path === "/api/web/navstevnost.csv") {
+        return apiNavstevnost(request, env, p).catch(() => jsonOdpoved(500, { error: "Návštěvnost se teď nepodařilo načíst, zkuste to za chvíli." }));
+      }
       return apiWebu(request, env, p, ctx);
     }
 
@@ -88,6 +95,14 @@ export default {
       }
     } else if (path.startsWith("/admin/")) {
       return env.ASSETS.fetch(request);
+    }
+
+    // Návštěvy vyhledávačů a AI (bez IP, jen veřejné stránky na hlavní doméně), stránku nezdrží
+    zapisRobota(request, env, ctx);
+    // Stránky .html, robots.txt, sitemap.xml a llms.txt jdou přes worker kvůli přehledu robotů (run_worker_first)
+    if (cteni(request.method) && /\.(html|txt|xml)$/i.test(path)) {
+      const r = await env.ASSETS.fetch(request);
+      if (r.status !== 404) return r;
     }
 
     // Sem se dostanou jen požadavky, které nejsou přímo souborem (statické soubory obslouží Cloudflare sám)

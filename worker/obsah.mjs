@@ -69,16 +69,23 @@ export async function apiWebu(request, env, p, ctx) {
   const m = request.method;
   const kdo = p.uzivatel.jmeno;
 
-  // Celý obsah naráz (5 malých sekcí)
+  // Celý obsah naráz (malé sekce). Pole, které v uložené sekci ještě nebylo (přibylo později), se předvyplní z buildu.
   if (m === "GET" && cesta === "obsah") {
     const out = {};
     const { results } = await env.DB.prepare("SELECT klic, hodnota, verze, upraveno, upravil FROM web_obsah").all();
     const zDb = Object.fromEntries(results.map(r => [r.klic, r]));
     for (const s of SEKCE) {
       const r = zDb[s.klic];
-      out[s.klic] = r
-        ? { hodnota: JSON.parse(r.hodnota), verze: r.verze, upraveno: r.upraveno, upravil: r.upravil }
-        : { hodnota: (await zBuildu(env, url, s.klic)) || {}, verze: 0, upraveno: null, upravil: null };
+      if (!r) {
+        out[s.klic] = { hodnota: (await zBuildu(env, url, s.klic)) || {}, verze: 0, upraveno: null, upravil: null };
+        continue;
+      }
+      const hodnota = JSON.parse(r.hodnota);
+      if (s.pole.some(p => !(p.name in hodnota))) {
+        const vychozi = (await zBuildu(env, url, s.klic)) || {};
+        for (const p of s.pole) if (!(p.name in hodnota) && p.name in vychozi) hodnota[p.name] = vychozi[p.name];
+      }
+      out[s.klic] = { hodnota, verze: r.verze, upraveno: r.upraveno, upravil: r.upravil };
     }
     return json(200, out);
   }

@@ -1,0 +1,81 @@
+{
+  "prace": {
+    "nasazeni": 28,
+    "obnova": 38,
+    "keratinovani": 10
+  },
+  "radky": [
+    {
+      "delka": "30–35",
+      "tmave": 58,
+      "stredni": 65,
+      "blond": 69
+    },
+    {
+      "delka": "35–40",
+      "tmave": 76,
+      "stredni": 87,
+      "blond": 90
+    },
+    {
+      "delka": "41–45",
+      "tmave": 106,
+      "stredni": 113,
+      "blond": 126
+    },
+    {
+      "delka": "46–50",
+      "tmave": 116,
+      "stredni": 136,
+      "blond": 140
+    },
+    {
+      "delka": "51–55",
+      "tmave": 135,
+      "stredni": 159,
+      "blond": 163
+    },
+    {
+      "delka": "56–60",
+      "tmave": 140,
+      "stredni": 166,
+      "blond": 172
+    },
+    {
+      "delka": "61–65",
+      "tmave": 147,
+      "stredni": 172,
+      "blond": 176
+    },
+    {
+      "delka": "66–70",
+      "tmave": 156,
+      "stredni": 182,
+      "blond": 186
+    },
+    {
+      "delka": "71–75",
+      "tmave": 161,
+      "stredni": 185,
+      "blond": 188
+    },
+    {
+      "delka": "76–80",
+      "tmave": 164,
+      "stredni": 190,
+      "blond": 194
+    },
+    {
+      "delka": "81–85",
+      "tmave": 166,
+      "stredni": 199,
+      "blond": 205
+    },
+    {
+      "delka": "85–90",
+      "tmave": 177,
+      "stredni": 207,
+      "blond": 213
+    }
+  ]
+}

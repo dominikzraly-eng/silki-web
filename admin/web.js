@@ -1,4 +1,4 @@
-// Úprava obsahu webu silkihair.cz: sortiment, kontakty, kurz, fotky, galerie.
+// Úprava obsahu webu silkihair.cz: přehled, sortiment, ceník, kontakty, kurz, fotky, galerie, návštěvnost.
 // Ukládá do databáze přes /api/web/*, web změnu ukáže hned. Pravidla polí: web-schema.mjs.
 import { SEKCE, sekce, zkontroluj } from "./web-schema.mjs";
 
@@ -15,13 +15,32 @@ const ICONS = {
   site: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>',
   kurz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   images: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
-  galerie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>'
+  galerie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+  prehled: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>',
+  cenik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5M9 12h8M9 16h8"/></svg>',
+  navstevnost: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>',
+  vice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
 };
+
+// Menu: na mobilu dole jen to, co se mění nejčastěji, zbytek ve Více. Na počítači všechno vlevo.
+const MENU = [
+  { view: "prehled", nazev: "Přehled", mobil: true, veta: "" },
+  { view: "products", nazev: "Sortiment", mobil: true, veta: "Culíky na webu, ceny a co je skladem." },
+  { view: "galerie", nazev: "Galerie", mobil: true, veta: "Fotky proměn na stránce Reference." },
+  { view: "kurz", nazev: "Kurz", mobil: true, veta: "Termín a cena dalšího kurzu." },
+  { view: "cenik", nazev: "Ceník", veta: "Ceny práce a tabulka cen za gram." },
+  { view: "images", nazev: "Fotky na webu", veta: "Fotky na konkrétních místech stránek." },
+  { view: "site", nazev: "Kontakty", veta: "Telefon, WhatsApp, e-mail a Instagram." },
+  { view: "navstevnost", nazev: "Návštěvnost", veta: "Kolik lidí na web chodí, odkud a na co klikají." },
+  { view: "vice", nazev: "Více", jenMobil: true, veta: "" }
+];
+const polozkaMenu = view => MENU.find(m => m.view === view);
+const plural = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c;
 
 const state = {
   ucet: null,
   obsah: null,
-  view: sekce(localStorage.getItem("web_view")) ? localStorage.getItem("web_view") : "products",
+  view: polozkaMenu(localStorage.getItem("web_view")) ? localStorage.getItem("web_view") : "prehled",
   razeni: null,
   knihovna: null
 };
@@ -358,19 +377,18 @@ function renderShell() {
         <button type="button" class="btn small" data-ucet>${esc(state.ucet.jmeno)}</button>
       </header>
       <nav class="nav" aria-label="Sekce webu">
-        ${SEKCE.map(s => `<button type="button" data-view="${s.klic}">${ICONS[s.klic]}<span>${esc(s.nazev)}</span></button>`).join("")}
+        ${MENU.map(m => `<button type="button" data-view="${m.view}"${m.jenMobil ? ' class="mob-only"' : m.mobil ? "" : ' class="desk-only"'}>${ICONS[m.view]}<span>${esc(m.nazev)}</span></button>`).join("")}
       </nav>
       <main class="main" id="view"><p class="empty">Načítám…</p></main>
       <button class="fab hidden" id="fab" type="button"></button>
     </div>`;
   $(".nav").addEventListener("click", e => {
     const b = e.target.closest("[data-view]");
-    if (!b) return;
-    state.view = b.dataset.view;
-    state.razeni = null;
-    localStorage.setItem("web_view", state.view);
-    render();
-    window.scrollTo(0, 0);
+    if (b) jdi(b.dataset.view);
+  });
+  $("#view").addEventListener("click", e => {
+    const b = e.target.closest("[data-jdi]");
+    if (b) jdi(b.dataset.jdi);
   });
   $("[data-ucet]").addEventListener("click", menuUctu);
   $("#fab").addEventListener("click", () => pridat());
@@ -389,8 +407,29 @@ function menuUctu() {
   });
 }
 
+function jdi(view) {
+  if (!polozkaMenu(view)) return;
+  state.view = view;
+  state.razeni = null;
+  if (view !== "vice") localStorage.setItem("web_view", view);
+  render();
+  window.scrollTo(0, 0);
+}
+
 function render() {
-  $$(".nav [data-view]").forEach(b => b.setAttribute("aria-current", b.dataset.view === state.view ? "page" : "false"));
+  const naMobilu = window.innerWidth < 900;
+  const vMenuVice = !polozkaMenu(state.view)?.mobil;
+  $$(".nav [data-view]").forEach(b => {
+    const v = b.dataset.view;
+    b.setAttribute("aria-current", v === state.view || (v === "vice" && naMobilu && vMenuVice) ? "page" : "false");
+  });
+  if (!sekce(state.view)) {
+    $("#fab").classList.add("hidden");
+    if (state.view === "prehled") renderPrehled();
+    else if (state.view === "navstevnost") renderNavstevnostView();
+    else renderVice();
+    return;
+  }
   const s = sekce(state.view);
   const o = state.obsah[s.klic];
   const seznam = s.pole[0].typ === "seznam" ? s.pole[0] : null;
@@ -411,6 +450,7 @@ function render() {
   if (s.klic === "products") renderSortiment(misto, s, o);
   else if (s.klic === "galerie") renderGalerie(misto, s, o);
   else if (s.klic === "images") renderMistaFotek(misto, s, o);
+  else if (s.klic === "cenik") renderCenik(misto, s, o);
   else renderFormular(misto, s, o);
 
   $("[data-seradit]")?.addEventListener("click", () => { state.razeni = kopie(o.hodnota[seznam.name] || []); render(); });
@@ -419,6 +459,141 @@ function render() {
   const fab = $("#fab");
   fab.classList.toggle("hidden", !seznam || Boolean(state.razeni));
   fab.textContent = s.klic === "galerie" ? "+ Přidat fotky" : "+ Přidat kus";
+}
+
+// ---------- Přehled ----------
+
+function datumKurzu(hodnota) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(hodnota || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+
+function renderPrehled() {
+  const o = state.obsah;
+  const dnes = new Date(); dnes.setHours(0, 0, 0, 0);
+  const kurz = datumKurzu(o.kurz.hodnota.datum);
+  const zaDni = kurz ? Math.round((kurz - dnes) / 86400000) : null;
+  const kusy = o.products.hodnota.produkty || [];
+  const skladem = kusy.filter(p => p.stav !== "sold").length;
+  const naHlavni = kusy.filter(p => p.vyber_domu && p.stav !== "sold").length;
+  const fotekGalerie = (o.galerie.hodnota.polozky || []).length;
+
+  const upozorneni = [];
+  if (zaDni === null || zaDni < 0) upozorneni.push({ text: "Termín kurzu už proběhl nebo chybí. Web teď ukazuje Další termín brzy.", akce: "Nastavit termín", view: "kurz" });
+  if (!skladem) upozorneni.push({ text: "V sortimentu není žádný kus skladem.", akce: "Přidat kus", view: "products" });
+  else if (!naHlavni) upozorneni.push({ text: "Na hlavní stránce není vybraný žádný kus skladem, sekce Aktuálně k dispozici je prázdná.", akce: "Vybrat kusy", view: "products" });
+  if (!fotekGalerie) upozorneni.push({ text: "Galerie proměn je prázdná.", akce: "Přidat fotky", view: "galerie" });
+
+  const posledni = SEKCE.map(s => ({ s, u: o[s.klic].upraveno })).filter(x => x.u).sort((a, b) => b.u - a.u)[0];
+  const stav = {
+    products: `${skladem} skladem, ${kusy.length - skladem} ${plural(kusy.length - skladem, "prodaný", "prodané", "prodaných")}`,
+    galerie: `${fotekGalerie} ${plural(fotekGalerie, "fotka", "fotky", "fotek")}`,
+    kurz: zaDni === null || zaDni < 0 ? "Bez termínu" : `${kurz.getDate()}. ${kurz.getMonth() + 1}. ${kurz.getFullYear()}${zaDni === 0 ? ", dnes" : zaDni === 1 ? ", zítra" : zaDni <= 30 ? `, za ${zaDni} ${plural(zaDni, "den", "dny", "dní")}` : ""}`,
+    site: o.site.hodnota.telefon_zobrazit || ""
+  };
+
+  $("#view").innerHTML = `
+    <div class="view-head"><h1>Přehled</h1></div>
+    <p class="popis">Dobrý den, ${esc(state.ucet.jmeno)}. ${posledni ? `Naposledy upravil(a) ${esc(o[posledni.s.klic].upravil)} sekci ${esc(polozkaMenu(posledni.s.klic)?.nazev || posledni.s.nazev)}, ${esc(kdy(posledni.u))}.` : "Na webu zatím nikdo nic neupravoval."}</p>
+    ${upozorneni.map(u => `<div class="note warn upozorneni"><span>${esc(u.text)}</span><button type="button" class="btn small" data-jdi="${u.view}">${esc(u.akce)}</button></div>`).join("")}
+    <section class="card prehled-navstevnost hidden" aria-label="Návštěvnost za posledních 7 dní"></section>
+    <div class="prehled-karty">
+      ${MENU.filter(m => m.veta).map(m => `<button type="button" class="card prehled-karta" data-jdi="${m.view}">
+        <span class="pk-ikona">${ICONS[m.view]}</span>
+        <span class="pk-text"><strong>${esc(m.nazev)}</strong><span>${esc(stav[m.view] || m.veta)}</span></span>
+      </button>`).join("")}
+    </div>`;
+  souhrnNavstevnosti($(".prehled-navstevnost"));
+}
+
+function renderVice() {
+  $("#view").innerHTML = `
+    <div class="view-head"><h1>Více</h1></div>
+    <div class="list boxed">${MENU.filter(m => !m.mobil && !m.jenMobil).map(m => `<div class="row">
+      <span class="pk-ikona">${ICONS[m.view]}</span>
+      <button type="button" class="row-btn" data-jdi="${m.view}"><span class="row-title">${esc(m.nazev)}</span><span class="row-sub">${esc(m.veta)}</span></button>
+    </div>`).join("")}</div>`;
+}
+
+// ---------- Návštěvnost ----------
+
+let modulNavstevnosti;
+const nactiModulNavstevnosti = () => (modulNavstevnosti ??= import("./navstevnost.js"));
+
+async function renderNavstevnostView() {
+  $("#view").innerHTML = `<p class="empty">Načítám…</p>`;
+  try {
+    const { renderNavstevnost } = await nactiModulNavstevnosti();
+    if (state.view !== "navstevnost") return;
+    renderNavstevnost($("#view"), { api, esc, toast });
+  } catch (e) {
+    $("#view").innerHTML = `<p class="empty">${esc(e.message || "Návštěvnost se nepodařilo načíst.")}</p>`;
+  }
+}
+
+async function souhrnNavstevnosti(box) {
+  try {
+    const { souhrnHtml } = await nactiModulNavstevnosti();
+    const data = await api("GET", "/api/web/navstevnost?dni=7");
+    if (!box.isConnected) return;
+    box.innerHTML = souhrnHtml(data, esc) + `<button type="button" class="link" data-jdi="navstevnost">Celá návštěvnost</button>`;
+    box.classList.remove("hidden");
+  } catch { /* přehled funguje i bez měření */ }
+}
+
+// ---------- Ceník ----------
+
+function radekCeniku(r, i) {
+  const vstup = (pole, popis, typ) => `<input data-r="${pole}" ${typ === "cislo" ? `type="number" inputmode="numeric" min="1" step="1"` : `maxlength="12" autocomplete="off"`} value="${esc(r[pole])}" aria-label="${esc(popis)}, řádek ${i + 1}">`;
+  return `<div class="cenik-radek">
+    ${vstup("delka", "Délka v cm", "text")}${vstup("tmave", "Tmavé, Kč za gram", "cislo")}${vstup("stredni", "Střední, Kč za gram", "cislo")}${vstup("blond", "Blond, Kč za gram", "cislo")}
+    <button type="button" class="cenik-smazat" data-smazat-radek aria-label="Smazat řádek ${i + 1}">×</button>
+  </div>`;
+}
+
+function renderCenik(misto, s, o) {
+  const prace = s.pole.find(p => p.name === "prace");
+  const radky = o.hodnota.radky || [];
+  misto.innerHTML = `<form class="card f" id="formular" novalidate>
+    <h2 class="mini">${esc(prace.label)}</h2>
+    <div class="cenik-prace">${prace.pole.map(p => poleHtml(p, o.hodnota.prace?.[p.name], "prace." + p.name)).join("")}</div>
+    <h2 class="mini">Cena za gram podle délky (Kč/g)</h2>
+    <div class="cenik-tab">
+      <div class="cenik-hlava" aria-hidden="true"><span>Délka cm</span><span>Tmavé</span><span>Střední</span><span>Blond</span><span></span></div>
+      <div class="cenik-radky">${radky.map(radekCeniku).join("")}</div>
+    </div>
+    <button type="button" class="btn small" data-pridat-radek>+ Přidat řádek</button>
+    <div class="chyba" role="alert"></div>
+    <div class="form-akce"><button type="submit" class="btn primary">Uložit ceník</button></div>
+  </form>`;
+  const form = $("#formular");
+  const box = $(".cenik-radky", form);
+  $("[data-pridat-radek]", form).addEventListener("click", () => {
+    box.insertAdjacentHTML("beforeend", radekCeniku({}, box.children.length));
+    $("input", box.lastElementChild).focus();
+  });
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-smazat-radek]");
+    if (b) b.closest(".cenik-radek").remove();
+  });
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    $(".chyba", form).textContent = "";
+    const btn = $("button[type=submit]", form);
+    btn.disabled = true;
+    const cislo = el => el.value === "" ? "" : Number(el.value);
+    const hodnota = {
+      prace: prectiPole(prace, form, "prace"),
+      radky: $$(".cenik-radek", box).map(r => ({
+        delka: $("[data-r=delka]", r).value.trim(),
+        tmave: cislo($("[data-r=tmave]", r)),
+        stredni: cislo($("[data-r=stredni]", r)),
+        blond: cislo($("[data-r=blond]", r))
+      }))
+    };
+    await ulozSekci(s.klic, hodnota);
+    btn.disabled = false;
+  });
 }
 
 // ---------- Sortiment ----------
