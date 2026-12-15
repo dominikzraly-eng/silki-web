@@ -410,6 +410,23 @@
   function fmtCZK(n) {
     return T.currency(new Intl.NumberFormat(T.numLocale).format(Math.round(n)));
   }
+  // Orientační částka v eurech (jen DE a EN). Kurz ČNB dodává server v <html data-eur-kurz>,
+  // v prohlížeči se nic nestahuje. Formát je stejný jako ve worker/kurz-eur.mjs, měnit obojí.
+  var EUR_KURZ = parseFloat(root.getAttribute("data-eur-kurz"));
+  if (LANG === "cs" || !(EUR_KURZ > 0)) EUR_KURZ = 0;
+  var EUR_CELE = EUR_KURZ ? new Intl.NumberFormat(T.numLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }) : null;
+  var EUR_DESETINY = EUR_KURZ ? new Intl.NumberFormat(T.numLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
+  function eurCele(czk) { return EUR_KURZ ? "\u2248\u00a0" + EUR_CELE.format(Math.round(czk / EUR_KURZ)) : ""; }
+  function eurDesetiny(czk) { return EUR_KURZ ? "\u2248\u00a0" + EUR_DESETINY.format(czk / EUR_KURZ) : ""; }
+  // Cena v Kč do prvku a pod ní menším písmem eura (bez kurzu jen Kč)
+  function setCena(el, czkText, eurTxt) {
+    el.textContent = czkText;
+    if (!eurTxt) return;
+    var s = document.createElement("span");
+    s.className = "eur";
+    s.textContent = eurTxt;
+    el.appendChild(s);
+  }
   // Compute total = grams × rate for every element carrying both (static usages)
   function computeTotals(scope) {
     (scope || document).querySelectorAll("[data-grams][data-rate]").forEach(function (el) {
@@ -418,7 +435,7 @@
       if (isNaN(grams) || isNaN(rate)) return;
       var total = grams * rate;
       var totalEl = el.querySelector("[data-total]");
-      if (totalEl) totalEl.textContent = fmtCZK(total);
+      if (totalEl) setCena(totalEl, fmtCZK(total), eurCele(total));
       el.setAttribute("data-total-value", total);
     });
   }
@@ -806,8 +823,9 @@
       modal.querySelector("[data-m-shade]").textContent = p.getAttribute("data-shade-label") || "";
       modal.querySelector("[data-m-length]").textContent = (p.getAttribute("data-length-label") || "") + " cm";
       modal.querySelector("[data-m-grams]").textContent = p.getAttribute("data-grams") + " g";
-      modal.querySelector("[data-m-rate]").textContent = p.getAttribute("data-rate") + T.rateUnitG;
-      modal.querySelector("[data-m-total]").textContent = fmtCZK(parseFloat(p.getAttribute("data-grams")) * parseFloat(p.getAttribute("data-rate")));
+      var mRate = parseFloat(p.getAttribute("data-rate"));
+      setCena(modal.querySelector("[data-m-rate]"), p.getAttribute("data-rate") + T.rateUnitG, eurDesetiny(mRate));
+      setCena(modal.querySelector("[data-m-total]"), fmtCZK(parseFloat(p.getAttribute("data-grams")) * mRate), eurCele(parseFloat(p.getAttribute("data-grams")) * mRate));
       var sold = p.getAttribute("data-status") === "sold";
       var statusEl = modal.querySelector("[data-m-status]");
       statusEl.textContent = sold ? T.sold : T.inStock;
