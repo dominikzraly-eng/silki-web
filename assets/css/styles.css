@@ -408,24 +408,6 @@ body.menu-open .drawer-panel { transform: translateX(0); }
 .field.invalid .err { display: block; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-5); }
 .form-note { font-size: .84rem; color: var(--ink-2); margin-top: var(--sp-3); }
-
-/* Orientační částka v eurech u ceny v Kč (jen DE a EN, kurz ČNB dodává server) */
-.eur { font-family: var(--font-body); font-size: .72rem; font-weight: 400; letter-spacing: 0; color: var(--ink-2); white-space: nowrap; }
-.eur:empty { display: none; }
-.product .specs .row span:last-child .eur,
-.product .price .total .eur,
-.modal-body .specs .row span:last-child .eur,
-.modal-body .total-line .big .eur,
-.tt td .eur,
-.plan .eur,
-.prace-item .pk-price .eur { display: block; }
-.product .specs .row span:last-child { text-align: right; }
-.product .price .total .eur { margin-top: 2px; }
-.plan .eur { font-size: .95rem; margin-top: var(--sp-2); }
-.plan.featured .eur { color: rgba(253,251,248,.72); }
-.prace-item .pk-price .eur { font-size: .8rem; margin-top: 6px; }
-.tt td .eur { font-size: .66rem; margin-top: 1px; }
-.eur-note { text-align: center; max-width: 62ch; margin-inline: auto; }
 .form-turnstile { display: flex; justify-content: center; }
 .form-turnstile iframe { margin-bottom: var(--sp-3); }
 .form-success { display: none; text-align: center; padding: var(--sp-7) var(--sp-4); }

@@ -3,9 +3,9 @@
 // pozná hotovou stránku podle <html data-vykresleno> a data už znovu nenačítá, jen přidá filtry a detail kusu.
 // Když se data nepodaří načíst, stránka odejde beze změny a obsah doplní skript jako dřív.
 // Značky a texty karet jsou stejné jako v assets/js/main.js (renderCatalog, renderFeatured), měnit obojí.
-// Na DE a EN stránkách je u cen v Kč orientačně i částka v eurech podle denního kurzu ČNB (worker/kurz-eur.mjs).
+// Na DE a EN stránkách jsou místo Kč pevné eurové ceny (worker/eur.mjs), česká verze zůstává v Kč.
 
-import { kurzEur, eurFormat } from "./kurz-eur.mjs";
+import { eurFormat, eurPlatne, eurDesetiny, eurCelkem, eurKurz, CZK_NA_EUR } from "./eur.mjs";
 
 const WEB = "https://silkihair.cz";
 const SEKCE = ["products", "site", "kurz", "cenik", "images", "galerie"];
@@ -85,44 +85,45 @@ const SIPKA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
-// Částka v eurech jako menší text za cenou v Kč (bez kurzu nic)
-const eurSpan = t => t ? '<span class="eur">' + t + "</span>" : "";
 const abs = u => { u = String(u || ""); return /^(https?:|\/|data:|blob:)/.test(u) ? u : "/" + u; };
 // JSON-LD do <script>: "<" jako <, aby text z administrace nemohl script ukončit
 const ldText = o => JSON.stringify(o).replace(/</g, "\\u003c");
 const ldScript = o => '<script type="application/ld+json">' + ldText(o) + "</script>";
 const dekoduj = s => s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
 
+// Celková cena, cena za gram a atribut pro skript. V eurech: cena za gram nahoru na 0,10 €, celek = gramáž × ta cena na celá eura
+function ceny(p, T, nf, eur) {
+  if (!eur) return { celkem: T.currency(nf.format(Math.round(Number(p.gramaz) * Number(p.cena_g)))), gram: p.cena_g + T.rateUnit, atr: "" };
+  const d = eurDesetiny(Number(p.cena_g));
+  return { celkem: eur.celkem(eurCelkem(Number(p.gramaz), d)), gram: eur.gram(d), atr: ' data-rate-eur="' + d / 10 + '"' };
+}
+
 function karta(p, T, nf, eur) {
   const sold = p.stav === "sold";
   const shade = T.shades[p.odstin] || p.odstin || "";
   const alt = T === TEXTY.cs && p.foto_alt ? p.foto_alt : T.productAlt(shade, p.delka_label);
-  const celkem = T.currency(nf.format(Math.round(Number(p.gramaz) * Number(p.cena_g))));
-  const eurCelkem = eur ? eurSpan(eur.cele(Number(p.gramaz) * Number(p.cena_g))) : "";
-  const eurGram = eur ? eurSpan(eur.desetiny(Number(p.cena_g))) : "";
-  return '<button type="button" class="product' + (sold ? " sold" : "") + '" data-status="' + esc(p.stav) + '" data-num="' + esc(p.cislo) + '" data-shade="' + esc(p.odstin) + '" data-shade-label="' + esc(shade) + '" data-length="' + esc(p.delka_cm) + '" data-length-label="' + esc(p.delka_label) + '" data-grams="' + esc(p.gramaz) + '" data-rate="' + esc(p.cena_g) + '" data-img="' + esc(abs(p.foto)) + '"' + (sold ? ' style="display:none"' : "") + ">" +
+  const c = ceny(p, T, nf, eur);
+  return '<button type="button" class="product' + (sold ? " sold" : "") + '" data-status="' + esc(p.stav) + '" data-num="' + esc(p.cislo) + '" data-shade="' + esc(p.odstin) + '" data-shade-label="' + esc(shade) + '" data-length="' + esc(p.delka_cm) + '" data-length-label="' + esc(p.delka_label) + '" data-grams="' + esc(p.gramaz) + '" data-rate="' + esc(p.cena_g) + '"' + c.atr + ' data-img="' + esc(abs(p.foto)) + '"' + (sold ? ' style="display:none"' : "") + ">" +
     '<div class="media"><img src="' + esc(abs(p.foto)) + '" width="600" height="750" alt="' + esc(alt) + '" loading="lazy"><span class="num">' + esc(p.cislo) + '</span><span class="status ' + (sold ? "out" : "in") + '">' + (sold ? T.sold : T.inStock) + "</span></div>" +
     '<div class="body"><h3>' + esc(shade) + " · " + esc(p.delka_label) + " cm</h3>" +
-      '<div class="specs"><div class="row"><span>' + T.shade + "</span><span>" + esc(shade) + '</span></div><div class="row"><span>' + T.length + "</span><span>" + esc(p.delka_label) + ' cm</span></div><div class="row"><span>' + T.weight + "</span><span>" + esc(p.gramaz) + ' g</span></div><div class="row"><span>' + T.perGram + "</span><span>" + esc(p.cena_g) + T.rateUnit + eurGram + "</span></div></div>" +
-      '<div class="price"><div><div class="rate">' + T.total + '</div><div class="total" data-total>' + esc(celkem) + eurCelkem + '</div></div><span class="view-hint">' + T.detail + " " + SIPKA + "</span></div>" +
+      '<div class="specs"><div class="row"><span>' + T.shade + "</span><span>" + esc(shade) + '</span></div><div class="row"><span>' + T.length + "</span><span>" + esc(p.delka_label) + ' cm</span></div><div class="row"><span>' + T.weight + "</span><span>" + esc(p.gramaz) + ' g</span></div><div class="row"><span>' + T.perGram + "</span><span>" + esc(c.gram) + "</span></div></div>" +
+      '<div class="price"><div><div class="rate">' + T.total + '</div><div class="total" data-total>' + esc(c.celkem) + '</div></div><span class="view-hint">' + T.detail + " " + SIPKA + "</span></div>" +
     "</div></button>";
 }
 
 function vyber(p, i, T, nf, eur) {
   const shade = T.shades[p.odstin] || p.odstin || "";
   const alt = T === TEXTY.cs && p.foto_alt ? p.foto_alt : T.productAlt(shade, p.delka_label);
-  const celkem = T.currency(nf.format(Math.round(Number(p.gramaz) * Number(p.cena_g))));
-  const eurCelkem = eur ? eurSpan(eur.cele(Number(p.gramaz) * Number(p.cena_g))) : "";
-  const eurGram = eur ? eurSpan(eur.desetiny(Number(p.cena_g))) : "";
-  return '<a href="sortiment.html" class="product reveal" data-delay="' + i + '" data-grams="' + esc(p.gramaz) + '" data-rate="' + esc(p.cena_g) + '">' +
+  const c = ceny(p, T, nf, eur);
+  return '<a href="sortiment.html" class="product reveal" data-delay="' + i + '" data-grams="' + esc(p.gramaz) + '" data-rate="' + esc(p.cena_g) + '"' + c.atr + '>' +
     '<div class="media"><img src="' + esc(abs(p.foto)) + '" width="600" height="750" alt="' + esc(alt) + '" loading="lazy"><span class="num">' + esc(p.cislo) + '</span><span class="status in">' + T.inStock + "</span></div>" +
     '<div class="body"><h3>' + esc(shade) + " · " + esc(p.delka_label) + " cm</h3>" +
-      '<div class="specs"><div class="row"><span>' + T.weight + "</span><span>" + esc(p.gramaz) + ' g</span></div><div class="row"><span>' + T.perGram + "</span><span>" + esc(p.cena_g) + T.rateUnit + eurGram + "</span></div></div>" +
-      '<div class="price"><div><div class="rate">' + T.total + '</div><div class="total" data-total>' + esc(celkem) + eurCelkem + '</div></div><span class="view-hint">' + T.catalog + " " + SIPKA + "</span></div>" +
+      '<div class="specs"><div class="row"><span>' + T.weight + "</span><span>" + esc(p.gramaz) + ' g</span></div><div class="row"><span>' + T.perGram + "</span><span>" + esc(c.gram) + "</span></div></div>" +
+      '<div class="price"><div><div class="rate">' + T.total + '</div><div class="total" data-total>' + esc(c.celkem) + '</div></div><span class="view-hint">' + T.catalog + " " + SIPKA + "</span></div>" +
     "</div></a>";
 }
 
-function produktyLd(produkty, T, lang) {
+function produktyLd(produkty, T, lang, eur) {
   const skladem = produkty.filter(p => p.stav === "in");
   if (!skladem.length) return null;
   const adresa = WEB + (lang === "cs" ? "" : "/" + lang) + "/sortiment.html";
@@ -143,8 +144,8 @@ function produktyLd(produkty, T, lang) {
           "description": T.ldDesc(shade, p.delka_label, p.gramaz),
           "offers": {
             "@type": "Offer",
-            "priceCurrency": "CZK",
-            "price": String(Math.round(Number(p.gramaz) * Number(p.cena_g))),
+            "priceCurrency": eur ? "EUR" : "CZK",
+            "price": String(eur ? eurCelkem(Number(p.gramaz), eurDesetiny(Number(p.cena_g))) : Math.round(Number(p.gramaz) * Number(p.cena_g))),
             "availability": "https://schema.org/InStock",
             "itemCondition": "https://schema.org/NewCondition",
             "url": adresa
@@ -164,11 +165,14 @@ function terminKurzu(kurz, lang, dnes) {
 }
 const nbsp = s => s.replace(/ /g, " ");
 
-function upravLdKurzu(text, kurz, termin) {
+function upravLdKurzu(text, kurz, termin, eur) {
   let ld;
   try { ld = JSON.parse(text); } catch { return text; }
   if (!ld || ld["@type"] !== "Course") return text;
-  if (ld.offers && ld.offers["@type"] === "Offer" && typeof kurz.cena === "number" && kurz.cena > 0) ld.offers.price = String(kurz.cena);
+  if (ld.offers && ld.offers["@type"] === "Offer" && typeof kurz.cena === "number" && kurz.cena > 0) {
+    ld.offers.price = String(eur ? eurKurz(kurz.cena) : kurz.cena);
+    if (eur) ld.offers.priceCurrency = "EUR";
+  }
   if (termin) {
     ld.hasCourseInstance = {
       "@type": "CourseInstance",
@@ -186,20 +190,17 @@ export async function vykresli(request, env, adresa, cesta) {
   if (!zaklad.ok || !/text\/html/i.test(zaklad.headers.get("Content-Type") || "")) return zaklad;
   const lang = /^\/(de|en)(\/|$)/.exec(cesta)?.[1] || "cs";
   let balik;
-  let kurzE = null;
-  try {
-    // Kurz EUR jen pro DE a EN, česká verze ho nepotřebuje
-    [balik, kurzE] = await Promise.all([nactiData(env, adresa), lang === "cs" ? null : kurzEur().catch(() => null)]);
-  } catch { return zaklad; }
+  try { balik = await nactiData(env, adresa); } catch { return zaklad; }
   const dnes = dnesVPraze();
-  const eur = kurzE ? eurFormat(lang, kurzE) : null;
+  // DE a EN v eurech, ale jen s úplnými cenovými daty. Jinak zůstává celá stránka v Kč (jako statické HTML).
+  const eur = lang !== "cs" && eurPlatne(balik.data) ? eurFormat(lang) : null;
 
   // ETag z obsahu souboru (mění se s nasazením), verzí dat a data (termín kurzu)
   const html = await zaklad.text();
   const otisk = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(html))).slice(0, 8), b => b.toString(16).padStart(2, "0")).join("");
   const hlavicky = new Headers(zaklad.headers);
-  // Kurz EUR a jeho datum jsou v ETagu, po změně kurzu se stránka nevrátí z cache prohlížeče jako 304
-  const etag = 'W/"' + otisk + "-" + balik.verze + "-" + dnes + (kurzE ? "-" + kurzE.kurz + "@" + kurzE.datum : "") + '"';
+  // Přepočet na eura je v ETagu, po jeho změně se stránka nevrátí z cache prohlížeče jako 304
+  const etag = 'W/"' + otisk + "-" + balik.verze + "-" + dnes + (eur ? "-eur" + CZK_NA_EUR : "") + '"';
   hlavicky.set("ETag", etag);
   hlavicky.set("Cache-Control", "no-cache");
   hlavicky.set("Content-Type", "text/html; charset=utf-8");
@@ -231,8 +232,8 @@ export async function vykresli(request, env, adresa, cesta) {
     .on("html", {
       element(e) {
         e.setAttribute("data-vykresleno", "1");
-        // Kurz pro skript v prohlížeči (detail kusu, celkové ceny), sám nic nestahuje
-        if (kurzE) { e.setAttribute("data-eur-kurz", String(kurzE.kurz)); e.setAttribute("data-eur-datum", kurzE.datum); }
+        // Měna stránky pro skript v prohlížeči (detail kusu a součty počítá z data-rate-eur na kartě)
+        if (eur) e.setAttribute("data-mena", "EUR");
       }
     })
     .on('link[rel="canonical"]', { element(e) { kanonicka = e.getAttribute("href"); } })
@@ -240,7 +241,7 @@ export async function vykresli(request, env, adresa, cesta) {
       text(t) {
         ldBuf += t.text;
         if (!t.lastInTextNode) { t.remove(); return; }
-        const hotovo = kurz ? upravLdKurzu(ldBuf, kurz, termin) : ldBuf;
+        const hotovo = kurz ? upravLdKurzu(ldBuf, kurz, termin, eur) : ldBuf;
         ldBuf = "";
         t.replace(hotovo, { html: true });
       }
@@ -263,16 +264,23 @@ export async function vykresli(request, env, adresa, cesta) {
       }
     })
     .on("[data-kurz-cena]", {
-      element(e) { const n = kurz && kurz[e.getAttribute("data-kurz-cena")]; if (typeof n === "number" && n > 0) e.setInnerContent(cislo(n)); }
+      element(e) {
+        const n = kurz && kurz[e.getAttribute("data-kurz-cena")];
+        if (typeof n === "number" && n > 0) e.setInnerContent(eur ? eur.kurzPart(eurKurz(n)).zahl : cislo(n));
+      }
     })
-    .on("[data-eur-kurz-cena]", {
-      element(e) { const n = kurz && kurz[e.getAttribute("data-eur-kurz-cena")]; if (eur && typeof n === "number" && n > 0) e.setInnerContent(eur.cele(n)); }
+    // Jednotka u ceny (CZK, CZK/g) se přepíše jen s eurovým ceníkem, jinak zůstane v Kč jako čísla
+    .on("[data-mena-jednotka]", {
+      element(e) {
+        if (!eur) return;
+        const k = e.getAttribute("data-mena-jednotka");
+        if (k === "gram") e.setInnerContent("€/g");
+        else if (k.startsWith("prace:")) e.setInnerContent(eur.pracePart(eurDesetiny(cenik.prace[k.slice(6)])).einheit);
+        else if (k.startsWith("kurz:")) e.setInnerContent(eur.kurzPart(eurKurz(kurz[k.slice(5)])).einheit);
+      }
     })
-    .on("[data-eur-prace]", {
-      element(e) { const n = cenik && cenik.prace && cenik.prace[e.getAttribute("data-eur-prace")]; if (eur && typeof n === "number") e.setInnerContent(eur.desetiny(n)); }
-    })
-    .on("[data-eur-poznamka]", {
-      element(e) { if (!eur) return; e.setInnerContent(eur.poznamka); e.removeAttribute("hidden"); }
+    .on("[data-mena-text]", {
+      element(e) { if (eur) e.setInnerContent(eur.text(e.getAttribute("data-mena-text")), { html: true }); }
     })
     .on("[data-kurz-stav]", {
       element(e) {
@@ -294,14 +302,17 @@ export async function vykresli(request, env, adresa, cesta) {
       }
     })
     .on("[data-cena-prace]", {
-      element(e) { const n = cenik && cenik.prace && cenik.prace[e.getAttribute("data-cena-prace")]; if (typeof n === "number") e.setInnerContent(cislo(n)); }
+      element(e) {
+        const n = cenik && cenik.prace && cenik.prace[e.getAttribute("data-cena-prace")];
+        if (typeof n === "number") e.setInnerContent(eur ? eur.pracePart(eurDesetiny(n)).zahl : cislo(n));
+      }
     })
     .on("[data-cenik-radky]", {
       element(e) {
         if (!cenik || !Array.isArray(cenik.radky) || !cenik.radky.length) return;
         e.setInnerContent(cenik.radky.map(r =>
           "<tr><td>" + esc(String(r.delka || "").replace(/ ?- ?/, "–")) + "</td>" +
-          [r.tmave, r.stredni, r.blond].map(n => "<td>" + esc(cislo(n)) + (eur && Number(n) > 0 ? eurSpan(eur.desetiny(Number(n))) : "") + "</td>").join("") + "</tr>"
+          [r.tmave, r.stredni, r.blond].map(n => "<td>" + esc(eur ? eur.gramZahl(eurDesetiny(Number(n))) : cislo(n)) + "</td>").join("") + "</tr>"
         ).join(""), { html: true });
       }
     })
@@ -338,7 +349,7 @@ export async function vykresli(request, env, adresa, cesta) {
       element(e) {
         e.onEndTag(konec => {
           const ld = [];
-          if (katalog) { const p = produktyLd(produkty, T, lang); if (p) ld.push(p); }
+          if (katalog) { const p = produktyLd(produkty, T, lang, eur); if (p) ld.push(p); }
           const polozky = drobky.map(d => ({ ...d, text: dekoduj(d.text) })).filter(d => d.text && d.text !== "/");
           const posledni = polozky[polozky.length - 1];
           if (polozky.length >= 2 && !posledni.href) {

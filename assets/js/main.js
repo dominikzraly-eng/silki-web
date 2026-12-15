@@ -410,22 +410,18 @@
   function fmtCZK(n) {
     return T.currency(new Intl.NumberFormat(T.numLocale).format(Math.round(n)));
   }
-  // Orientační částka v eurech (jen DE a EN). Kurz ČNB dodává server v <html data-eur-kurz>,
-  // v prohlížeči se nic nestahuje. Formát je stejný jako ve worker/kurz-eur.mjs, měnit obojí.
-  var EUR_KURZ = parseFloat(root.getAttribute("data-eur-kurz"));
-  if (LANG === "cs" || !(EUR_KURZ > 0)) EUR_KURZ = 0;
-  var EUR_CELE = EUR_KURZ ? new Intl.NumberFormat(T.numLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }) : null;
-  var EUR_DESETINY = EUR_KURZ ? new Intl.NumberFormat(T.numLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 1, maximumFractionDigits: 1 }) : null;
-  function eurCele(czk) { return EUR_KURZ ? "\u2248\u00a0" + EUR_CELE.format(Math.round(czk / EUR_KURZ)) : ""; }
-  function eurDesetiny(czk) { return EUR_KURZ ? "\u2248\u00a0" + EUR_DESETINY.format(czk / EUR_KURZ) : ""; }
-  // Cena v Kč do prvku a pod ní menším písmem eura (bez kurzu jen Kč)
-  function setCena(el, czkText, eurTxt) {
-    el.textContent = czkText;
-    if (!eurTxt) return;
-    var s = document.createElement("span");
-    s.className = "eur";
-    s.textContent = eurTxt;
-    el.appendChild(s);
+  // Eurový ceník (jen DE a EN): server dá do <html data-mena="EUR"> a ke kartě data-rate-eur (cena za gram,
+  // CZK ÷ 24 nahoru na 0,10 €). Celek kusu = gramáž × ta cena na celá eura. Stejný výpočet jako worker/eur.mjs, měnit obojí.
+  // Bez atributů (záloha bez serverového vykreslení) zůstávají ceny v Kč.
+  var EUR = LANG !== "cs" && root.getAttribute("data-mena") === "EUR";
+  var EUR_0 = EUR ? new Intl.NumberFormat(T.numLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 0, maximumFractionDigits: 0 }) : null;
+  var EUR_2 = EUR ? new Intl.NumberFormat(T.numLocale, { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 }) : null;
+  // Karta nebo prvek s data-grams a data-rate-eur: { gram: "4,50 €", celkem: "383 €" } nebo null (pak se počítá v Kč)
+  function cenaEur(el) {
+    var d = Math.round(parseFloat(el.getAttribute("data-rate-eur")) * 10);
+    var grams = parseFloat(el.getAttribute("data-grams"));
+    if (!EUR || isNaN(d) || isNaN(grams)) return null;
+    return { gram: EUR_2.format(d / 10), celkem: EUR_0.format(Math.round(grams * d / 10 + 1e-9)) };
   }
   // Compute total = grams × rate for every element carrying both (static usages)
   function computeTotals(scope) {
@@ -435,7 +431,8 @@
       if (isNaN(grams) || isNaN(rate)) return;
       var total = grams * rate;
       var totalEl = el.querySelector("[data-total]");
-      if (totalEl) setCena(totalEl, fmtCZK(total), eurCele(total));
+      var e = cenaEur(el);
+      if (totalEl) totalEl.textContent = e ? e.celkem : fmtCZK(total);
       el.setAttribute("data-total-value", total);
     });
   }
@@ -823,9 +820,9 @@
       modal.querySelector("[data-m-shade]").textContent = p.getAttribute("data-shade-label") || "";
       modal.querySelector("[data-m-length]").textContent = (p.getAttribute("data-length-label") || "") + " cm";
       modal.querySelector("[data-m-grams]").textContent = p.getAttribute("data-grams") + " g";
-      var mRate = parseFloat(p.getAttribute("data-rate"));
-      setCena(modal.querySelector("[data-m-rate]"), p.getAttribute("data-rate") + T.rateUnitG, eurDesetiny(mRate));
-      setCena(modal.querySelector("[data-m-total]"), fmtCZK(parseFloat(p.getAttribute("data-grams")) * mRate), eurCele(parseFloat(p.getAttribute("data-grams")) * mRate));
+      var e = cenaEur(p);
+      modal.querySelector("[data-m-rate]").textContent = e ? e.gram + "/g" : p.getAttribute("data-rate") + T.rateUnitG;
+      modal.querySelector("[data-m-total]").textContent = e ? e.celkem : fmtCZK(parseFloat(p.getAttribute("data-grams")) * parseFloat(p.getAttribute("data-rate")));
       var sold = p.getAttribute("data-status") === "sold";
       var statusEl = modal.querySelector("[data-m-status]");
       statusEl.textContent = sold ? T.sold : T.inStock;
