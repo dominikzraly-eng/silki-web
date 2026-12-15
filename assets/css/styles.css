@@ -660,3 +660,26 @@ html[lang="en"] [data-lang-en] { display: revert; }
 /* Dlouhá německá slova v nadpisech */
 h1, h2, h3 { overflow-wrap: break-word; }
 :lang(de) h1, :lang(de) h2, :lang(de) h3 { hyphens: auto; -webkit-hyphens: auto; }
+
+/* Spodní lišta na mobilu: WhatsApp a hlavní akce stránky po ruce (v hlavičce je na mobilu jen menu).
+   Skrytá u horního okraje stránky, u formuláře a u patičky (main.js, část 2b). */
+.cta-lista { display: none; }
+@media (max-width: 820px) {
+  .cta-lista {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-nav);
+    display: grid; grid-template-columns: 1fr 1.35fr; gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom));
+    background: rgba(253,251,248,.97); border-top: 1px solid rgba(36,29,24,.08); box-shadow: 0 -6px 24px rgba(36,29,24,.07);
+    transition: transform var(--dur-2) var(--ease-out), visibility 0s;
+  }
+  .cta-lista .btn { justify-content: center; min-height: 48px; padding-block: 10px; padding-inline: var(--sp-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cta-lista .btn:hover { transform: none; }
+  .cta-lista.skryta, body.menu-open .cta-lista, body.modal-open .cta-lista {
+    transform: translateY(110%); visibility: hidden;
+    transition: transform var(--dur-2) var(--ease-out), visibility 0s linear var(--dur-2);
+  }
+  body:has(.cta-lista:not(.skryta)) .toast { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 820px) and (prefers-reduced-motion: reduce) {
+  .cta-lista, .cta-lista.skryta { transition: none; }
+}

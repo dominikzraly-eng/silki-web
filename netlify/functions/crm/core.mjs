@@ -14,7 +14,7 @@ const COLLECTIONS = ["sklad", "prodeje", "nakupy", "cesty", "zakaznici", "financ
 
 // Veřejný vstup z formulářů na webu: jen tyto formuláře a pole, nic jiného se přes něj zapsat nedá.
 const LEAD_FORMS = ["poptavka", "registrace-kadernice", "poptavka-kurz"];
-const LEAD_FIELDS = ["name", "salon", "phone", "email", "shade", "length", "course", "experience", "city", "ico", "interest", "message", "subject", "jazyk"];
+const LEAD_FIELDS = ["name", "salon", "phone", "email", "shade", "length", "course", "experience", "city", "ico", "interest", "message", "zdroj", "subject", "jazyk"];
 const LEAD_LIMIT = 5;            // poptávek z jedné IP
 const LEAD_WINDOW = 60 * 60e3;   // za hodinu
 const LEAD_KEEP = 365 * 864e5;   // nezávazné poptávky nejdéle 12 měsíců od poslední změny

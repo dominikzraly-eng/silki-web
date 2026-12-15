@@ -1,6 +1,7 @@
 // Obsah webu v D1: veřejné čtení /data/<klic>.json a /foto/<id>.jpg, úpravy přes /api/web/* po přihlášení.
 // Pravidla polí jsou v admin/web-schema.mjs (stejná v editoru i tady).
 import { SEKCE, sekce, zkontroluj, jeChybaObsahu } from "../admin/web-schema.mjs";
+import { zapomenData, ohlasZmenu } from "./predvykresleni.mjs";
 
 const MAX_FOTO = 1900 * 1024;
 const MAX_FOTEK = 400;
@@ -140,6 +141,9 @@ export async function apiWebu(request, env, p, ctx) {
       await env.DB.prepare("DELETE FROM web_obsah_historie WHERE id = ?1").bind(vysledky[0].meta.last_row_id).run();
       return json(409, { error: "Mezitím to uložil někdo jiný. Načetl jsem aktuální stav, upravte to prosím znovu." });
     }
+    // Stránky hned s novými daty a vyhledávače dostanou vědět o změněných stránkách
+    zapomenData();
+    if (ctx) ctx.waitUntil(ohlasZmenu(klic, url.origin).catch(() => {}));
     return json(200, { hodnota, verze: aktualni + 1, upraveno: ted, upravil: kdo });
   }
 

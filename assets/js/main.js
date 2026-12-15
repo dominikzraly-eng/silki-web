@@ -7,6 +7,8 @@
   "use strict";
   var root = document.documentElement;
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Server už do stránky vložil obsah z administrace (worker/predvykresleni.mjs), data se znovu nenačítají
+  var vykresleno = root.hasAttribute("data-vykresleno");
 
   /* ---------- 1. Jazyk a texty generované skriptem ---------- */
   var LANG = (root.getAttribute("lang") || "cs").slice(0, 2);
@@ -90,6 +92,28 @@
   }
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
+
+  /* ---------- 2b. Spodní lišta na mobilu ----------
+     Ukáže se po prvním posunu stránky a schová se, když je na obrazovce formulář nebo patička. */
+  (function () {
+    var lista = document.querySelector("[data-cta-lista]");
+    if (!lista) return;
+    var cile = Array.prototype.slice.call(document.querySelectorAll("form[data-booking], .site-footer"));
+    var vidno = [];
+    function prepni() {
+      var zakryva = vidno.some(function (v) { return v; });
+      lista.classList.toggle("skryta", window.scrollY < 280 || zakryva);
+    }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { vidno[cile.indexOf(en.target)] = en.isIntersecting; });
+        prepni();
+      });
+      cile.forEach(function (c) { io.observe(c); });
+    }
+    prepni();
+    window.addEventListener("scroll", prepni, { passive: true });
+  })();
 
   /* ---------- 3. Mobile drawer ---------- */
   var burger = document.querySelector(".burger");
@@ -206,7 +230,7 @@
   var FIELD_LABELS = {
     name: "Jméno", salon: "Salon", phone: "Telefon", email: "E-mail",
     shade: "Odstín", length: "Délka", course: "Kurz", experience: "Zkušenosti",
-    city: "Město", ico: "IČO", interest: "Zájem", message: "Zpráva", jazyk: "Jazyk webu"
+    city: "Město", ico: "IČO", interest: "Zájem", message: "Zpráva", zdroj: "Odkud o nás ví", jazyk: "Jazyk webu"
   };
   var form = document.querySelector("form[data-booking]");
   if (form) {
@@ -407,7 +431,7 @@
   (function () {
     var textEls = document.querySelectorAll("[data-site]");
     var hrefEls = document.querySelectorAll("[data-site-href]");
-    if (!textEls.length && !hrefEls.length) return;
+    if (vykresleno || (!textEls.length && !hrefEls.length)) return;
     fetch("/data/site.json")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (site) {
@@ -440,7 +464,7 @@
     var els = document.querySelectorAll("[data-kurz]");
     var stavy = document.querySelectorAll("[data-kurz-stav]");
     var ceny = document.querySelectorAll("[data-kurz-cena]");
-    if (!els.length && !stavy.length && !ceny.length) return;
+    if (vykresleno || (!els.length && !stavy.length && !ceny.length)) return;
     fetch("/data/kurz.json")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (kurz) {
@@ -490,7 +514,7 @@
   (function () {
     var prace = document.querySelectorAll("[data-cena-prace]");
     var tbody = document.querySelector("[data-cenik-radky]");
-    if (!prace.length && !tbody) return;
+    if (vykresleno || (!prace.length && !tbody)) return;
     fetch("/data/cenik.json")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (cenik) {
@@ -521,7 +545,7 @@
      any HTML. The markup's own src/alt stays as the no-JS fallback. */
   (function () {
     var imgEls = document.querySelectorAll("[data-img-key]");
-    if (!imgEls.length) return;
+    if (vykresleno || !imgEls.length) return;
     fetch("/data/images.json")
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (images) {
@@ -542,7 +566,7 @@
      product catalog rather than as fixed named images. */
   (function () {
     var galleryEl = document.querySelector("[data-gallery]");
-    if (!galleryEl) return;
+    if (!galleryEl || vykresleno) return;
     fetch("/data/galerie.json")
       .then(function (r) { return r.json(); })
       .then(function (data) {
@@ -571,7 +595,9 @@
      a piece in the admin shows up everywhere automatically. */
   var catalogEl = document.querySelector("[data-catalog]");
   var featuredEl = document.querySelector("[data-featured]");
-  if (catalogEl || featuredEl) {
+  if (vykresleno) {
+    if (catalogEl) initCatalogFilters(catalogEl);
+  } else if (catalogEl || featuredEl) {
     fetch("/data/products.json")
       .then(function (r) { return r.json(); })
       .then(function (data) {

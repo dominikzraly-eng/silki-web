@@ -1542,7 +1542,7 @@
   // ---------- Poptávky z webu (formuláře na silkihair.cz)
   const POPT_TYP = { poptavka: "Culík", "registrace-kadernice": "Kadeřnice / salon", "poptavka-kurz": "Kurz" };
   const POPT_STAV = { nova: "Nová", resi: "Řeší se", vyrizeno: "Vyřízeno", zamitnuto: "Nezájem" };
-  const POPT_POLE = { name: "Jméno", salon: "Salon", phone: "Telefon", email: "E-mail", city: "Město", ico: "IČO", shade: "Odstín", length: "Délka", interest: "Zájem", course: "Kurz", experience: "Zkušenosti", subject: "Předmět", message: "Zpráva" };
+  const POPT_POLE = { name: "Jméno", salon: "Salon", phone: "Telefon", email: "E-mail", city: "Město", ico: "IČO", shade: "Odstín", length: "Délka", interest: "Zájem", course: "Kurz", experience: "Zkušenosti", subject: "Předmět", message: "Zpráva", zdroj: "Odkud o nás ví" };
   const nove = () => state.db.poptavky.filter(x => x.stav === "nova").length;
   const telLink = t => String(t || "").replace(/[^\d+]/g, "");
   const waLink = t => { let d = String(t || "").replace(/\D/g, ""); if (d.length === 9) d = "420" + d; return d ? "https://wa.me/" + d : ""; };

@@ -9,6 +9,7 @@ import { prihlaseni, heslo, ucty, odhlaseni, zTohotoWebu } from "./stranky-uctu.
 import { verejnaData, verejnaFotka, apiWebu } from "./obsah.mjs";
 import { prijmiUdalost, zapisRobota, apiNavstevnost } from "./mereni.mjs";
 import { potvrdPoptavku } from "./posta.mjs";
+import { vykresli, sitemap, llms } from "./predvykresleni.mjs";
 
 const jsonOdpoved = (status, data) => new Response(JSON.stringify(data), {
   status,
@@ -104,23 +105,33 @@ export default {
 
     // Návštěvy vyhledávačů a AI (bez IP, jen veřejné stránky na hlavní doméně), stránku nezdrží
     zapisRobota(request, env, ctx);
-    // Stránky .html, robots.txt, sitemap.xml a llms.txt jdou přes worker kvůli přehledu robotů (run_worker_first)
+    // Stránky .html, robots.txt, sitemap.xml a llms.txt jdou přes worker kvůli přehledu robotů (run_worker_first).
+    // Stránky dostanou obsah z administrace přímo do HTML (worker/predvykresleni.mjs).
+    const hotovo = r => r.ok || r.status === 304;
     if (cteni(request.method) && /\.(html|txt|xml)$/i.test(path)) {
-      const r = await env.ASSETS.fetch(request);
-      if (r.status !== 404) return r;
+      if (/\.html$/i.test(path)) {
+        const r = await vykresli(request, env, new URL(path, url), path);
+        if (r.status !== 404) return r;
+      } else if (request.method === "GET" && (path === "/sitemap.xml" || path === "/llms.txt")) {
+        const r = await env.ASSETS.fetch(new Request(new URL(path, url)));
+        if (r.ok) return path === "/sitemap.xml" ? sitemap(env, r) : llms(env, r, url.origin);
+      } else {
+        const r = await env.ASSETS.fetch(request);
+        if (r.status !== 404) return r;
+      }
     }
 
     // Sem se dostanou jen požadavky, které nejsou přímo souborem (statické soubory obslouží Cloudflare sám)
     if (!cteni(request.method)) return new Response("Method Not Allowed", { status: 405 });
     if (path.endsWith("/")) {
-      const r = await env.ASSETS.fetch(new URL(path + "index.html", url));
-      if (r.ok) return r;
+      const r = await vykresli(request, env, new URL(path + "index.html", url), path);
+      if (hotovo(r)) return r;
     } else if (!/\.[a-z0-9]+$/i.test(path)) {
       // /kontakt → kontakt.html, složka → lomítko
       const dir = await env.ASSETS.fetch(new URL(path + "/index.html", url), { method: "HEAD" });
       if (dir.ok) return Response.redirect(new URL(path + "/" + url.search, url), 301);
-      const page = await env.ASSETS.fetch(new URL(path + ".html", url));
-      if (page.ok) return page;
+      const page = await vykresli(request, env, new URL(path + ".html", url), path);
+      if (hotovo(page)) return page;
     }
     // Chybová stránka v jazyce části webu, ve které návštěvník je
     const lang = /^\/(de|en)\//.exec(path);
