@@ -181,7 +181,7 @@
     return Math.min(Math.max(zakladni, mnozstvi), num(s.max));
   }
 
-  // Provize se počítají z původní (ceníkové) ceny, ne z ceny po slevě.
+  // Provize se počítají ze zaplacené ceny po slevě (Dominik 16. 12. 2026).
   function rozdel(p) {
     const pr = S().provize;
     const puvodni = (p.polozky || []).reduce((a, k) => a + kusCena(k), 0);
@@ -189,8 +189,8 @@
     const celkem = Math.round(puvodni * (1 - sleva / 100));
     const pctProdejce = p.prodejce === "firma" ? 0 : (p.typ === "zakaznice" ? num(pr.zakaznice) : num(pr.kadernik));
     const pctDominik = num(pr.dominik);
-    const prodejce = Math.round(puvodni * pctProdejce / 100);
-    const dominik = Math.round(puvodni * pctDominik / 100);
+    const prodejce = Math.round(celkem * pctProdejce / 100);
+    const dominik = Math.round(celkem * pctDominik / 100);
     const firma = celkem - prodejce - dominik;
     const naklad = (p.polozky || []).reduce((a, k) => a + num(k.nakup_cena), 0);
     const chybiNakup = (p.polozky || []).some(k => !num(k.nakup_cena));
@@ -634,7 +634,7 @@
       const pr = S().provize;
       $("[data-prov-hint]", root).textContent = p.prodejce === "firma"
         ? "Bez provize prodejce, vše jde firmě (Dominik má 5 % vždy)."
-        : `${p.typ === "zakaznice" ? num(pr.zakaznice) : num(pr.kadernik)} % z původní ceny`;
+        : `${p.typ === "zakaznice" ? num(pr.zakaznice) : num(pr.kadernik)} % z ceny po slevě`;
       const s = rozdel(p);
       $("[data-split]", root).innerHTML = `
         <div><span>Původní cena (${p.polozky.length} ks)</span><span class="num">${fmtKc(s.puvodni)}</span></div>
@@ -1638,7 +1638,7 @@
       <form id="set-form">
         <div class="grid cols2">
           <section class="card">
-            <h2>Provize (% z původní ceny)</h2>
+            <h2>Provize (% z ceny po slevě)</h2>
             <div class="f3">
               <label class="field"><span>Prodej zákaznici</span><input name="p_zak" inputmode="decimal" value="${num(s.provize.zakaznice)}"></label>
               <label class="field"><span>Kadeřnice / salon</span><input name="p_kad" inputmode="decimal" value="${num(s.provize.kadernik)}"></label>
